@@ -1464,6 +1464,7 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
   const DAY = 864e5, TODAY = Date.UTC(2026, 10, 11);
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const MONTH_ONLY = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
   const LONG = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const ymd = t => { const d = new Date(t); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
   const fmt = (t, year) => { const [y, m, d] = ymd(t); return `${d} ${MON[m]}${year ? ' ' + y : ''}`; };
@@ -1528,8 +1529,10 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
     return { s: Math.min(anchor, h), e: Math.max(anchor, h), prev: hover !== null && hover !== anchor };
   };
 
-  // every cell of a month grid has a date; days outside the month stay blank but still carry the band
-  function monthGrid(first, idx) {
+  // every cell of a month grid has a date; days outside the month stay blank.
+  // A blank cell carries the band only at the outer edges of what is on screen (before the first shown month,
+  // after the last one); between two shown months the neighbour shows those days itself.
+  function monthGrid(first, idx, n) {
     const [y, m] = ymd(first), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     const lead = new Date(first).getUTCDay(), total = Math.ceil((lead + days) / 7) * 7;
     let rows = '';
@@ -1538,7 +1541,7 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
       if (i % 7 === 0) rows += '<div class="rd-cal-row" role="row">';
       rows += inMonth
         ? `<div class="rd-cal-cell" role="gridcell" data-t="${t}"><button type="button" class="rd-cal-day${t === TODAY ? ' rd-today' : ''}" data-t="${t}" tabindex="${t === focusDay ? 0 : -1}" aria-label="${LONG.format(t)}${t === TODAY ? ', today' : ''}"${t > TODAY ? ' disabled' : ''}>${ymd(t)[2]}</button></div>`
-        : `<div class="rd-cal-cell rd-ghost" role="gridcell" data-t="${t}"></div>`;
+        : `<div class="rd-cal-cell rd-ghost${(i < lead ? idx === 0 : idx === n - 1) ? '' : ' rd-inner'}" role="gridcell" data-t="${t}"></div>`;
       if (i % 7 === 6) rows += '</div>';
     }
     return `<div class="rd-cal-grid" role="grid" aria-labelledby="rd-cal-title-${idx}">
@@ -1551,8 +1554,13 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
     focusDay = Math.min(Math.max(focusDay, months[0]), lastShownDay(), TODAY);
     calHost.querySelector('.rd-cal').style.setProperty('--rd-months', n);
     calHost.querySelector('.rd-cal').classList.toggle('rd-one', n === 1);
-    titles.innerHTML = months.map((f, i) => `<div class="rd-cal-title" id="rd-cal-title-${i}">${MONTH.format(f)}</div>`).join('');
-    body.innerHTML = months.map(monthGrid).join('');
+    // the year is said once, on the right month; the left one repeats it only when the year changes (Dec 2025 / Jan 2026).
+    // The grid label keeps the full name for screen readers.
+    titles.innerHTML = months.map((f, i) => {
+      const short = i < n - 1 && ymd(f)[0] === ymd(months[i + 1])[0];
+      return `<div class="rd-cal-title" id="rd-cal-title-${i}" aria-label="${MONTH.format(f)}">${short ? MONTH_ONLY.format(f) : MONTH.format(f)}</div>`;
+    }).join('');
+    body.innerHTML = months.map((f, i) => monthGrid(f, i, n)).join('');
     nextBtn.disabled = addMonths(view, 1) > TODAY;
     todayBtn.hidden = view === monthStart(TODAY);
     status.textContent = anchor === null ? '' : status.textContent;
@@ -1564,7 +1572,7 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
     const r = shown();
     calHost.querySelector('.rd-cal').classList.toggle('rd-picking', anchor !== null || !!draft);
     body.querySelectorAll('.rd-cal-cell').forEach(c => {
-      const t = +c.dataset.t, inR = t >= r.s && t <= r.e, ghost = c.classList.contains('rd-ghost');
+      const t = +c.dataset.t, inR = t >= r.s && t <= r.e && !c.classList.contains('rd-inner'), ghost = c.classList.contains('rd-ghost');
       c.classList.toggle('rd-in', inR);
       c.classList.toggle('rd-s', !ghost && t === r.s); c.classList.toggle('rd-e', !ghost && t === r.e);
       c.classList.toggle('rd-anchor', !ghost && t === anchor);
