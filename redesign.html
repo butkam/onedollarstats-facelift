@@ -1356,4 +1356,545 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
   new ResizeObserver(() => { if (dlg.open) preview(); }).observe(stage);
 })();
 </script>
+<style id="redesign-datepicker-style">
+/* Date range picker. Range = one strip per row with dark caps at both ends; a lighter strip and an outlined end while picking. */
+.rd-cal{--rd-months:2;box-sizing:content-box;width:calc(var(--rd-months) * 252px + (var(--rd-months) - 1) * 24px);padding:8px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--text)}
+.rd-cal-months,.rd-cal-titles{display:grid;grid-template-columns:repeat(var(--rd-months),252px);column-gap:24px;align-items:start}
+.rd-cal-head{position:relative;height:28px}
+.rd-cal-titles{height:28px;align-items:center;padding-left:4px}
+.rd-cal-title{font-weight:600}
+.rd-cal-tools{position:absolute;top:0;right:0;display:flex;align-items:center;gap:2px}
+.rd-cal-today{height:28px;padding:0 10px;margin-right:4px;border:1px solid var(--button-border);border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.rd-cal-today:hover{background:var(--button-background)}
+.rd-cal-today:focus-visible,.rd-cal-nav:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
+.rd-cal-nav{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--rd-secondary);cursor:pointer}
+.rd-cal-nav:hover:not(:disabled){background:var(--button-background);color:var(--text)}
+.rd-cal-nav:disabled{opacity:.35;cursor:default}
+.rd-cal{--rd-band:color-mix(in srgb,var(--text) 9%,var(--popover-background));--rd-cap:var(--text);--rd-cap-ink:var(--g-surface,#fff);--rd-r:8px}
+html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(--popover-background))}
+.rd-cal-grid{display:flex;flex-direction:column;gap:2px}
+.rd-cal-titles .rd-cal-title{line-height:28px}
+.rd-cal-row{display:grid;grid-template-columns:repeat(7,36px)}
+.rd-cal-dow span{height:28px;display:grid;place-items:center;font-size:12px;color:var(--rd-secondary)}
+/* the band: one continuous strip per row, rounded where the row wraps */
+.rd-cal-cell{height:36px;position:relative}
+.rd-cal-cell.rd-in{background:var(--rd-band)}
+.rd-cal-cell.rd-in:first-child{border-radius:var(--rd-r) 0 0 var(--rd-r)}
+.rd-cal-cell.rd-in:last-child{border-radius:0 var(--rd-r) var(--rd-r) 0}
+.rd-cal-cell.rd-in:first-child:last-child{border-radius:var(--rd-r)}
+/* the range carries on into a month that is not shown: pale band, flush with the grid edge */
+.rd-cal-cell.rd-in.rd-ghost{background:color-mix(in srgb,var(--rd-band) 45%,transparent);border-radius:0}
+/* the month edge inside a range that goes on (1st of the month, or its last day): the strip fades out instead of ending */
+.rd-cal-cell.rd-in.rd-from-prev{background:linear-gradient(to right,transparent,var(--rd-band) 70%);border-radius:0}
+.rd-cal-cell.rd-in.rd-to-next{background:linear-gradient(to left,transparent,var(--rd-band) 70%);border-radius:0}
+/* ends: the band runs under half of the cap so cap and strip read as one shape */
+.rd-cal-cell.rd-in.rd-s{background:linear-gradient(to right,transparent 50%,var(--rd-band) 50%)}
+.rd-cal-cell.rd-in.rd-e{background:linear-gradient(to left,transparent 50%,var(--rd-band) 50%)}
+.rd-cal-cell.rd-in.rd-s.rd-e,.rd-cal-cell.rd-in.rd-s:last-child,.rd-cal-cell.rd-in.rd-e:first-child{background:none}
+/* preview while picking: lighter strip, and the end under the cursor is only outlined */
+.rd-cal.rd-picking .rd-cal-cell.rd-in:not(.rd-s,.rd-e){background:color-mix(in srgb,var(--rd-band) 60%,transparent)}
+.rd-cal.rd-picking .rd-cal-cell.rd-in.rd-s:not(.rd-anchor){background:linear-gradient(to right,transparent 50%,color-mix(in srgb,var(--rd-band) 60%,transparent) 50%)}
+.rd-cal.rd-picking .rd-cal-cell.rd-in.rd-e:not(.rd-anchor){background:linear-gradient(to left,transparent 50%,color-mix(in srgb,var(--rd-band) 60%,transparent) 50%)}
+.rd-cal.rd-picking .rd-cal-cell.rd-s.rd-anchor{background:linear-gradient(to right,transparent 50%,color-mix(in srgb,var(--rd-band) 60%,transparent) 50%)}
+.rd-cal.rd-picking .rd-cal-cell.rd-e.rd-anchor{background:linear-gradient(to left,transparent 50%,color-mix(in srgb,var(--rd-band) 60%,transparent) 50%)}
+.rd-cal.rd-picking .rd-cal-cell.rd-s.rd-e{background:none}
+/* days */
+.rd-cal-day{position:relative;width:36px;height:36px;border:0;border-radius:var(--rd-r);background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s}
+.rd-cal-day:hover:not(:disabled){background:color-mix(in srgb,var(--text) 9%,transparent)}
+.rd-cal-day:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px;z-index:1}
+.rd-cal-day:disabled{color:var(--rd-secondary);opacity:.4;cursor:default}
+.rd-cal-cell.rd-s .rd-cal-day,.rd-cal-cell.rd-e .rd-cal-day{background:var(--rd-cap);color:var(--rd-cap-ink);font-weight:600}
+.rd-cal.rd-picking .rd-cal-cell:is(.rd-s,.rd-e):not(.rd-anchor) .rd-cal-day{background:var(--popover-background);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--rd-cap)}
+/* today: a dot under the number, in the number's colour, so it shows on a cap too */
+.rd-cal-day.rd-today::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
+.rd-cal-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--popover-border)}
+.rd-cal-label{font-size:13px;color:var(--rd-secondary)}
+/* one month is too narrow for a single row: From / to fields stacked, Apply under them */
+.rd-cal.rd-one .rd-cal-foot{display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:6px}
+.rd-cal.rd-one .rd-cal-input{width:auto;max-width:none}
+.rd-cal.rd-one .rd-cal-apply{grid-column:2;justify-self:start;margin-left:0}
+.rd-cal-input{width:0;flex:1;min-width:104px;max-width:160px;height:30px;padding:0 8px;border:1px solid var(--button-border);border-radius:6px;background:var(--card-background,#fff);color:var(--text);font:inherit;font-size:13px;font-variant-numeric:tabular-nums}
+.rd-cal-input:focus{outline:2px solid var(--chart-default);outline-offset:-1px;border-color:transparent}
+.rd-cal-input[aria-invalid="true"]{border-color:#d4483b}
+.rd-cal-input.rd-await::placeholder{color:var(--text);opacity:.55}
+.rd-cal-apply{margin-left:4px;height:30px;padding:0 10px 0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;border:0;border-radius:6px;background:var(--text);color:var(--g-surface,#fff);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.rd-cal-apply[hidden]{display:none}
+.rd-cal-apply svg{display:block;flex:none;opacity:.7}
+.rd-cal-apply:focus-visible{outline:2px solid var(--chart-default);outline-offset:2px}
+/* reset for a custom range: the cross takes the chevron's place at the right end of the period pill */
+.dropdown-input.svelte-1tgpkal{position:relative}
+.dropdown-btn.svelte-1tgpkal.rd-custom{padding-right:34px!important}
+.dropdown-btn.svelte-1tgpkal.rd-custom .rd-chev{display:none}
+.rd-range-clear{position:absolute;top:4px;right:4px;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:var(--rd-secondary);cursor:pointer;transition:background-color .15s,color .15s}
+.rd-range-clear[hidden]{display:none}
+/* preset column: one "Last" label over the rolling periods, grouped by unit with equal gaps */
+.rd-preset-gap{height:8px}
+.rd-preset-label{padding:6px 16px 4px;font-size:12px;line-height:16px;color:var(--rd-secondary)}
+
+.rd-range-clear:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.rd-range-clear:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
+</style>
+<script id="redesign-datepicker">
+/* Date range picker. One selection model for everything: a preset, the second click in the calendar,
+   or Enter in a date field applies the range at once and closes the popover. No Apply button.
+   Calendar: 1st click starts a new range, hover/focus previews it, 2nd click finishes it (order does not matter).
+   Esc cancels an unfinished range; a second Esc closes. The prototype's "today" is the snapshot's last day. */
+(() => {
+  const wrap = document.querySelector('.dropdown-wrapper.svelte-1tgpkal'); if (!wrap) return;
+  const trigger = wrap.querySelector('.dropdown-btn'), pop = wrap.querySelector('.dropdown.svelte-1tgpkal');
+  const calHost = pop.querySelector('.calendar-wrapper');
+  const labelEl = trigger.querySelector(':scope > span:not(.rd-range)'), rangeBox = trigger.querySelector('.rd-range'), rangeEl = trigger.querySelector('.rd-range-text');
+  /* Preset column. "Last" is said once, as a group label, so the list starts with what differs (7 days, 14 days…);
+     each item keeps its full name in data-preset and aria-label, and the period button still says "Last 14 days". */
+  const presetBox = pop.querySelector(':scope > .p-2');
+  const compareBtn = [...presetBox.querySelectorAll('.dropdown-item')].find(b => b.textContent.trim() === 'Compare');
+  const item = (name, text = name) => `<button type="button" class="dropdown-item svelte-1tgpkal" data-preset="${name}"${text !== name ? ` aria-label="${name}"` : ''}>${text}</button>`;
+  const last = n => item('Last ' + n, n);
+  const divider = '<div class="my-2 border-b border-dashed svelte-1tgpkal"></div>';
+  presetBox.innerHTML = item('Today') + item('Yesterday') + divider
+    + '<div class="rd-preset-label" aria-hidden="true">Last</div>'
+    // minutes · hours · days · months: the same small gap between every group, a line only between sections
+    // 28 days, not 30: four whole weeks, so the period it is compared with has the same weekdays
+    + [['60 minutes'], ['24 hours', '48 hours', '72 hours'], ['7 days', '14 days', '28 days', '90 days', '180 days'], ['12 months']]
+        .map(g => g.map(last).join('')).join('<div class="rd-preset-gap"></div>')
+    + divider;
+  presetBox.append(compareBtn);
+  const presets = [...presetBox.querySelectorAll('[data-preset]')];
+
+  const DAY = 864e5, TODAY = Date.UTC(2026, 10, 11);
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const LONG = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const ymd = t => { const d = new Date(t); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
+  const fmt = (t, year) => { const [y, m, d] = ymd(t); return `${d} ${MON[m]}${year ? ' ' + y : ''}`; };
+  const monthStart = t => { const [y, m] = ymd(t); return Date.UTC(y, m, 1); };
+  const addMonths = (t, k) => { const [y, m] = ymd(t); return Date.UTC(y, m + k, 1); };
+
+  // days each preset covers, ending today (hour presets touch today and as many days back as they reach)
+  const SPAN = { 'Last 60 minutes': [0, 0], 'Today': [0, 0], 'Yesterday': [1, 1], 'Last 24 hours': [1, 0], 'Last 48 hours': [2, 0], 'Last 72 hours': [3, 0],
+    'Last 7 days': [6, 0], 'Last 14 days': [13, 0], 'Last 28 days': [27, 0], 'Last 90 days': [89, 0], 'Last 180 days': [179, 0], 'Last 12 months': [364, 0] };
+  const presetRange = name => ({ s: TODAY - SPAN[name][0] * DAY, e: TODAY - SPAN[name][1] * DAY });
+
+  // applied state, and the unfinished selection inside the open popover
+  let applied = { preset: 'Last 14 days', ...presetRange('Last 14 days') };   // the snapshot's period, also what the cross resets to
+  // view is the last (right-hand) month on screen; two months side by side, one on narrow screens
+  let anchor = null, hover = null, view = monthStart(applied.e), focusDay = applied.e;
+  let draft = null;   // a range typed into the fields but not applied yet: previewed in the calendar, applied by Enter or Apply
+  const narrow = matchMedia('(max-width: 760px)');
+  const count = () => narrow.matches ? 1 : 2;
+  const firstShown = () => addMonths(view, 1 - count());
+  const lastShownDay = () => addMonths(view, 1) - DAY;
+
+  /* ---------- markup ---------- */
+  calHost.innerHTML = `<div class="rd-cal">
+    <div class="rd-cal-head">
+      <div class="rd-cal-titles"></div>
+      <div class="rd-cal-tools">
+        <button type="button" class="rd-cal-today" hidden>Today</button>
+        <button type="button" class="rd-cal-nav" data-nav="-1" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" class="rd-cal-nav" data-nav="1" aria-label="Next month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </div>
+    <div class="rd-cal-months"></div>
+    <div class="rd-cal-foot">
+      <label class="rd-cal-label" for="rd-cal-from">From</label>
+      <input class="rd-cal-input" id="rd-cal-from" data-end="s" placeholder="Start date" autocomplete="off">
+      <label class="rd-cal-label" for="rd-cal-to">to</label>
+      <input class="rd-cal-input" id="rd-cal-to" data-end="e" placeholder="End date" autocomplete="off">
+      <button type="button" class="rd-cal-apply" aria-keyshortcuts="Enter" hidden>Apply<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/></svg></button>
+    </div>
+    <div class="rd-sr" aria-live="polite" data-status></div>
+  </div>`;
+  const body = calHost.querySelector('.rd-cal-months'), titles = calHost.querySelector('.rd-cal-titles');
+  const [prevBtn, nextBtn] = calHost.querySelectorAll('.rd-cal-nav'), todayBtn = calHost.querySelector('.rd-cal-today');
+  const [inS, inE] = calHost.querySelectorAll('.rd-cal-input'), status = calHost.querySelector('[data-status]'), applyBtn = calHost.querySelector('.rd-cal-apply');
+  trigger.setAttribute('aria-haspopup', 'dialog'); trigger.setAttribute('aria-expanded', 'false');
+  const DEFAULT = 'Last 14 days';
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button'; clearBtn.className = 'rd-range-clear'; clearBtn.hidden = true;
+  clearBtn.setAttribute('aria-label', `Reset to ${DEFAULT}`); clearBtn.title = `Reset to ${DEFAULT}`;
+  clearBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  trigger.after(clearBtn);
+  clearBtn.addEventListener('click', () => { apply({ preset: DEFAULT, ...presetRange(DEFAULT) }); trigger.focus(); });
+  pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Date range');
+  presets.forEach(b => b.classList.toggle('active-dropdown-item', b.dataset.preset === applied.preset));
+
+  /* ---------- calendar ---------- */
+  // the range to paint: the unfinished one (anchor → hover) while picking, otherwise the applied one
+  const shown = () => {
+    if (draft) return { s: draft.s, e: draft.e, prev: true };
+    if (anchor === null) return { s: applied.s, e: applied.e, prev: false };
+    const h = hover ?? anchor;
+    return { s: Math.min(anchor, h), e: Math.max(anchor, h), prev: hover !== null && hover !== anchor };
+  };
+
+  // every cell of a month grid has a date; days outside the month stay blank but still carry the band
+  function monthGrid(first, idx) {
+    const [y, m] = ymd(first), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const lead = new Date(first).getUTCDay(), total = Math.ceil((lead + days) / 7) * 7;
+    let rows = '';
+    for (let i = 0; i < total; i++) {
+      const t = first + (i - lead) * DAY, inMonth = i >= lead && i < lead + days;
+      if (i % 7 === 0) rows += '<div class="rd-cal-row" role="row">';
+      rows += inMonth
+        ? `<div class="rd-cal-cell" role="gridcell" data-t="${t}"><button type="button" class="rd-cal-day${t === TODAY ? ' rd-today' : ''}" data-t="${t}" tabindex="${t === focusDay ? 0 : -1}" aria-label="${LONG.format(t)}${t === TODAY ? ', today' : ''}"${t > TODAY ? ' disabled' : ''}>${ymd(t)[2]}</button></div>`
+        : `<div class="rd-cal-cell rd-ghost" role="gridcell" data-t="${t}"></div>`;
+      if (i % 7 === 6) rows += '</div>';
+    }
+    return `<div class="rd-cal-grid" role="grid" aria-labelledby="rd-cal-title-${idx}">
+      <div class="rd-cal-row rd-cal-dow" role="row">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => `<span role="columnheader">${d}</span>`).join('')}</div>${rows}</div>`;
+  }
+
+  function renderGrid() {
+    const n = count(), months = Array.from({ length: n }, (_, k) => addMonths(view, k + 1 - n));
+    // focus stays on a day that is on screen
+    focusDay = Math.min(Math.max(focusDay, months[0]), lastShownDay(), TODAY);
+    calHost.querySelector('.rd-cal').style.setProperty('--rd-months', n);
+    calHost.querySelector('.rd-cal').classList.toggle('rd-one', n === 1);
+    titles.innerHTML = months.map((f, i) => `<div class="rd-cal-title" id="rd-cal-title-${i}">${MONTH.format(f)}</div>`).join('');
+    body.innerHTML = months.map(monthGrid).join('');
+    nextBtn.disabled = addMonths(view, 1) > TODAY;
+    todayBtn.hidden = view === monthStart(TODAY);
+    status.textContent = anchor === null ? '' : status.textContent;
+    paintRange();
+  }
+
+  // only repaint the range classes on hover, so the hovered button keeps its node (and :hover)
+  function paintRange() {
+    const r = shown();
+    calHost.querySelector('.rd-cal').classList.toggle('rd-picking', anchor !== null || !!draft);
+    body.querySelectorAll('.rd-cal-cell').forEach(c => {
+      const t = +c.dataset.t, inR = t >= r.s && t <= r.e, ghost = c.classList.contains('rd-ghost');
+      c.classList.toggle('rd-in', inR);
+      c.classList.toggle('rd-s', !ghost && t === r.s); c.classList.toggle('rd-e', !ghost && t === r.e);
+      c.classList.toggle('rd-anchor', !ghost && t === anchor);
+      // the range continues past this month's first/last day, and no blank cell shows it
+      // only at the outer edges of what is on screen: between two shown months the band simply carries on
+      const firstDay = !ghost && t === firstShown() && !c.previousElementSibling, lastDay = !ghost && t === lastShownDay() && !c.nextElementSibling;
+      c.classList.toggle('rd-from-prev', inR && firstDay && r.s < t);
+      c.classList.toggle('rd-to-next', inR && lastDay && r.e > t);
+      if (!ghost) c.setAttribute('aria-selected', inR);
+    });
+    syncInputs();
+  }
+
+  function syncInputs() {
+    applyBtn.hidden = !draft;
+    if (draft) return;                          // the fields hold what the person is typing; leave them alone
+    inS.removeAttribute('aria-invalid'); inE.removeAttribute('aria-invalid');
+    if (anchor === null) {
+      inS.value = fmt(applied.s, true); inE.value = fmt(applied.e, true);
+      inE.placeholder = 'End date'; inE.classList.remove('rd-await');
+    } else {
+      const h = hover ?? anchor;
+      inS.value = fmt(Math.min(anchor, h), true);
+      inE.value = hover !== null && hover !== anchor ? fmt(Math.max(anchor, h), true) : '';
+      inE.placeholder = 'Pick end date'; inE.classList.add('rd-await');
+    }
+  }
+
+  const render = () => { renderGrid(); syncInputs(); };
+
+  function pick(t) {
+    if (t > TODAY) return;
+    draft = null;
+    if (anchor === null) {                     // first click: a fresh range starts here
+      anchor = t; hover = null; focusDay = t; paintRange();
+      status.textContent = `Start ${fmt(t, true)}. Pick the end date.`;
+    } else {                                   // second click: finish and apply
+      const s = Math.min(anchor, t), e = Math.max(anchor, t);
+      apply({ preset: matchPreset(s, e), s, e });
+    }
+  }
+
+  // a custom range that equals a day-based preset is shown as that preset (hour presets are never matched)
+  const DAY_PRESETS = ['Today', 'Yesterday', 'Last 7 days', 'Last 14 days', 'Last 28 days', 'Last 90 days', 'Last 180 days', 'Last 12 months'];
+  const matchPreset = (s, e) => DAY_PRESETS.find(n => { const r = presetRange(n); return r.s === s && r.e === e; }) || null;
+
+  /* ---------- apply & trigger label ---------- */
+  function apply(next) {
+    applied = next; anchor = hover = null; draft = null;
+    const sameYear = ymd(next.s)[0] === ymd(TODAY)[0] && ymd(next.e)[0] === ymd(TODAY)[0];
+    const dates = next.s === next.e ? fmt(next.s, !sameYear) : `${fmt(next.s, !sameYear)}—${fmt(next.e, !sameYear)}`;
+    if (next.preset) { labelEl.textContent = next.preset; rangeEl.textContent = dates; rangeBox.style.display = ''; }
+    else { labelEl.textContent = dates; rangeBox.style.display = 'none'; }
+    presets.forEach(b => b.classList.toggle('active-dropdown-item', b.dataset.preset === next.preset));
+    trigger.classList.toggle('rd-custom', !next.preset); clearBtn.hidden = !!next.preset;
+    close(true);
+  }
+
+  /* ---------- open / close ---------- */
+  const isOpen = () => !pop.classList.contains('dropdown--hidden');
+  function open(fromKeyboard) {
+    anchor = hover = null; draft = null; view = monthStart(applied.e); focusDay = applied.e; render();
+    pop.classList.remove('dropdown--hidden'); trigger.setAttribute('aria-expanded', 'true');
+    if (fromKeyboard) (presets.find(b => b.classList.contains('active-dropdown-item')) || body.querySelector('[tabindex="0"]')).focus();
+  }
+  function close(returnFocus) {
+    if (!isOpen()) return;
+    anchor = hover = null; draft = null;       // an unfinished range or typed draft is dropped, the applied one stays
+    pop.classList.add('dropdown--hidden'); trigger.setAttribute('aria-expanded', 'false');
+    if (returnFocus && pop.contains(document.activeElement)) trigger.focus();
+  }
+
+  trigger.addEventListener('click', e => isOpen() ? close(false) : open(e.detail === 0));
+  document.addEventListener('pointerdown', e => { if (isOpen() && !wrap.contains(e.target)) close(false); });
+  wrap.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !isOpen()) return;
+    e.preventDefault(); e.stopPropagation();
+    if (draft) { draft = null; paintRange(); status.textContent = 'Typed dates discarded.'; }
+    else if (anchor !== null) { anchor = hover = null; paintRange(); status.textContent = 'Selection cancelled.'; }
+    else close(true);
+  });
+
+  presets.forEach(b => b.addEventListener('click', () => { const n = b.dataset.preset; apply({ preset: n, ...presetRange(n) }); }));
+  narrow.addEventListener('change', () => { if (isOpen()) renderGrid(); });
+
+  /* ---------- pointer ---------- */
+  body.addEventListener('click', e => { const b = e.target.closest('.rd-cal-day'); if (b && !b.disabled) pick(+b.dataset.t); });
+  body.addEventListener('pointerover', e => {
+    if (anchor === null) return;
+    const b = e.target.closest('.rd-cal-day'); const t = b && !b.disabled ? +b.dataset.t : null;
+    if (t !== hover) { hover = t; paintRange(); }
+  });
+  body.addEventListener('pointerleave', () => { if (anchor !== null && hover !== null) { hover = null; paintRange(); } });
+  calHost.querySelectorAll('.rd-cal-nav').forEach(b => b.addEventListener('click', () => {
+    view = addMonths(view, +b.dataset.nav);
+    renderGrid();
+  }));
+
+  // back to the current month (on the right) from anywhere; the range, applied or half-picked, stays as it is
+  todayBtn.addEventListener('click', () => {
+    view = monthStart(TODAY); focusDay = TODAY; renderGrid();
+    body.querySelector(`.rd-cal-day[data-t="${TODAY}"]`).focus();
+  });
+
+  /* ---------- keyboard in the grid: arrows, Home/End (week), PageUp/PageDown (month) ---------- */
+  body.addEventListener('keydown', e => {
+    const b = e.target.closest('.rd-cal-day'); if (!b) return;
+    const t = +b.dataset.t, dow = new Date(t).getUTCDay();
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -dow, End: 6 - dow }[e.key];
+    let next = null;
+    if (step !== undefined) next = t + step * DAY;
+    else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const [y, m, d] = ymd(t), k = e.key === 'PageUp' ? -1 : 1;
+      next = Date.UTC(y, m + k, Math.min(d, new Date(Date.UTC(y, m + k + 1, 0)).getUTCDate()));
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!b.disabled) pick(t); return; }
+    if (next === null) return;
+    e.preventDefault();
+    next = Math.min(next, TODAY); focusDay = next;
+    if (anchor !== null) hover = next;          // the keyboard cursor previews the range like the mouse does
+    if (next < firstShown() || next > lastShownDay()) { view = next > lastShownDay() ? monthStart(next) : addMonths(monthStart(next), count() - 1); renderGrid(); } else { paintRange(); body.querySelectorAll('.rd-cal-day').forEach(x => x.tabIndex = +x.dataset.t === next ? 0 : -1); }
+    body.querySelector(`.rd-cal-day[data-t="${next}"]`).focus();
+  });
+
+  /* ---------- typed dates: Enter applies. Accepts "3 Nov", "3 Nov 2026", "3.11.2026", "3/11/2026", "2026-11-03" ---------- */
+  function parse(str) {
+    str = str.trim(); let y, m, d, x;
+    if ((x = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [y, m, d] = [+x[1], +x[2] - 1, +x[3]];
+    else if ((x = str.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/))) [d, m, y] = [+x[1], +x[2] - 1, +x[3]];
+    else if ((x = str.match(/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?$/i))) {
+      m = MON.findIndex(n => n.toLowerCase() === x[2].toLowerCase()); d = +x[1]; y = x[3] ? +x[3] : ymd(TODAY)[0];
+    } else return null;
+    const t = Date.UTC(y, m, d), [cy, cm, cd] = ymd(t);
+    return m >= 0 && cy === y && cm === m && cd === d ? t : null;
+  }
+  // what the two fields say right now: a valid range, or which field is wrong
+  function readFields() {
+    const s = parse(inS.value), e = parse(inE.value);
+    const badS = s === null || s > TODAY, badE = e === null || e > TODAY;
+    return { badS, badE, range: badS || badE ? null : { s: Math.min(s, e), e: Math.max(s, e) } };
+  }
+  function commitFields() {
+    const f = readFields();
+    inS.setAttribute('aria-invalid', f.badS); inE.setAttribute('aria-invalid', f.badE);
+    if (!f.range) { status.textContent = 'Enter a date up to today, like 3 Nov 2026.'; return; }
+    apply({ preset: matchPreset(f.range.s, f.range.e), ...f.range });
+  }
+  [inS, inE].forEach(inp => {
+    inp.addEventListener('focus', () => { if (anchor !== null) { anchor = hover = null; paintRange(); } });
+    // every keystroke that makes a valid range previews it in the calendar and offers Apply
+    inp.addEventListener('input', () => {
+      inp.removeAttribute('aria-invalid');
+      const f = readFields();
+      // half-typed (a year being entered): the preview stays on the last valid range and the fields are left alone
+      if (f.range && (f.range.s !== applied.s || f.range.e !== applied.e)) {
+        draft = f.range;
+        if (draft.e < firstShown() || draft.e > lastShownDay()) { view = monthStart(draft.e); renderGrid(); } else paintRange();
+      } else if (f.range && draft) { draft = null; paintRange(); }
+      applyBtn.hidden = !(draft && f.range);
+    });
+    // a field left with something unreadable is marked at once, not only on Enter
+    inp.addEventListener('blur', () => { if (inp.value.trim() && (parse(inp.value) === null || parse(inp.value) > TODAY)) inp.setAttribute('aria-invalid', 'true'); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commitFields(); } });
+  });
+  applyBtn.addEventListener('click', commitFields);
+
+  /* ---------- segmented fields, like macOS date fields: "29 Oct 2026" = day · month · year ----------
+     Click picks a part, ↑/↓ change it (day and month wrap, the day is clamped to the month's length),
+     ←/→ move between parts, digits type into the part (a month also takes its first letters: j-u-l → Jul).
+     Every change goes through the same input event as typing, so the calendar previews it and Apply appears. */
+  const SEG_RE = /^(\d{1,2}) ([A-Za-z]{3}) (\d{1,4})$/;
+  const dim = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  function segParts(inp) {
+    const x = inp.value.match(SEG_RE); if (!x) return null;
+    const mi = MON.findIndex(n => n.toLowerCase() === x[2].toLowerCase()); if (mi < 0) return null;
+    const a = x[1].length;
+    return { d: +x[1], mi, y: x[3], bounds: [[0, a], [a + 1, a + 4], [a + 5, inp.value.length]] };
+  }
+  function segInit(inp) {
+    const st = { seg: 0, buf: '', timer: 0 };
+    const selectSeg = i => { const p = segParts(inp); if (!p) return; st.seg = Math.max(0, Math.min(2, i)); inp.setSelectionRange(...p.bounds[st.seg]); };
+    const segAt = pos => { const p = segParts(inp); if (!p) return 0; return pos <= p.bounds[0][1] ? 0 : pos <= p.bounds[1][1] ? 1 : 2; };
+    const resetBuf = () => { st.buf = ''; clearTimeout(st.timer); };
+    const write = (d, mi, y) => {
+      inp.value = `${d} ${MON[mi]} ${y}`;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      selectSeg(st.seg);
+    };
+    inp.addEventListener('focus', () => requestAnimationFrame(() => {   // a click lands on the part under the cursor, Tab on the day
+      const all = inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+      if (document.activeElement === inp && (all || inp.selectionStart === inp.selectionEnd)) selectSeg(all ? 0 : segAt(inp.selectionStart));
+    }));
+    inp.addEventListener('mouseup', () => { resetBuf(); if (inp.selectionStart === inp.selectionEnd) selectSeg(segAt(inp.selectionStart)); });
+    inp.addEventListener('blur', () => { resetBuf(); const t = parse(inp.value); if (t !== null && segParts(inp)) inp.value = fmt(t, true); });
+    inp.addEventListener('keydown', e => {
+      const p = segParts(inp); if (!p || e.metaKey || e.ctrlKey || e.altKey) return;
+      let { d, mi, y } = p, yn = +y;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); resetBuf(); selectSeg(st.seg + (e.key === 'ArrowRight' ? 1 : -1)); return;
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault(); resetBuf();
+        const k = e.key === 'ArrowUp' ? 1 : -1;
+        if (y.length < 4) yn = ymd(TODAY)[0];
+        if (st.seg === 0) { const n = dim(yn, mi); d = (d - 1 + k + n) % n + 1; }
+        else if (st.seg === 1) { mi = (mi + k + 12) % 12; d = Math.min(d, dim(yn, mi)); }
+        else { yn += k; d = Math.min(d, dim(yn, mi)); }
+        write(d, mi, yn); return;
+      }
+    });
+    // typed characters arrive here whatever sends them: a hardware key, a phone keyboard, dictation
+    inp.addEventListener('beforeinput', e => {
+      if (!segParts(inp)) return;
+      if (e.inputType.startsWith('delete')) { e.preventDefault(); resetBuf(); return; }   // keep the shape; type over a part instead
+      if (e.inputType === 'insertFromPaste' || !e.data) return;                           // a paste is reshaped after it lands
+      e.preventDefault();
+      for (const ch of e.data) typeChar(ch);
+    });
+    function typeChar(ch) {
+      const p = segParts(inp); if (!p) return;
+      let { d, mi, y } = p, yn = +y;
+      clearTimeout(st.timer); st.timer = setTimeout(resetBuf, 1200);
+      if (st.seg === 0 && /\d/.test(ch)) {
+        st.buf += ch; const n = +st.buf, max = dim(y.length < 4 ? ymd(TODAY)[0] : yn, mi);
+        if (n >= 1) d = Math.min(n, max);
+        if (st.buf.length === 2 || n > 3) { resetBuf(); st.seg = 1; }
+        write(d, mi, y);
+      } else if (st.seg === 1 && /\d/.test(ch)) {
+        st.buf += ch; const n = +st.buf;
+        if (n >= 1 && n <= 12) { mi = n - 1; d = Math.min(d, dim(y.length < 4 ? ymd(TODAY)[0] : yn, mi)); }
+        if (st.buf.length === 2 || n > 1) { resetBuf(); st.seg = 2; }
+        write(d, mi, y);
+      } else if (st.seg === 1 && /[a-z]/i.test(ch)) {
+        const pre = (st.buf.replace(/\d/g, '') + ch).toLowerCase(), hits = MON.filter(n => n.toLowerCase().startsWith(pre));
+        if (!hits.length) { resetBuf(); return; }
+        st.buf = pre; mi = MON.indexOf(hits[0]); d = Math.min(d, dim(y.length < 4 ? ymd(TODAY)[0] : yn, mi));
+        if (hits.length === 1) { resetBuf(); st.seg = 2; }
+        write(d, mi, y);
+      } else if (st.seg === 2 && /\d/.test(ch)) {
+        st.buf = (st.buf + ch).slice(-4);
+        if (st.buf.length === 4) { const yy = +st.buf; resetBuf(); d = Math.min(d, dim(yy, mi)); write(d, mi, yy); }
+        else write(d, mi, st.buf);                                                                    // a year being typed shows as typed
+      }
+    }
+    // pasted text in any format is read and reshaped into the three parts
+    inp.addEventListener('paste', () => setTimeout(() => { const t = parse(inp.value); if (t !== null) { inp.value = fmt(t, true); inp.dispatchEvent(new Event('input', { bubbles: true })); selectSeg(0); } }));
+  }
+  [inS, inE].forEach(segInit);
+
+})();
+</script>
+<style id="redesign-notes-style">
+/* Design notes: a dark pill fixed at the bottom of the screen opens a document in a floating panel on the right. */
+.rd-notes-pill{position:fixed;left:50%;bottom:16px;z-index:200;transform:translateX(-50%);display:inline-flex;align-items:center;height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--text);color:var(--g-surface,#fff);font:500 14px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 6px 16px -6px rgba(0,0,0,.35);transition:transform .15s,opacity .15s}
+.rd-notes-pill:hover{transform:translate(-50%,-1px)}
+.rd-notes-pill:focus-visible{outline:2px solid var(--chart-default);outline-offset:2px}
+.rd-notes-pill[aria-expanded="true"]{opacity:0;pointer-events:none}
+.rd-notes{position:fixed;top:12px;right:12px;bottom:12px;z-index:201;width:min(440px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--card-background,#fff);color:var(--text);border:1px solid var(--card-border);border-radius:12px;box-shadow:0 24px 48px -12px rgba(0,0,0,.28),0 4px 12px -4px rgba(0,0,0,.12);transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s .25s}
+.rd-notes.rd-open{transform:none;visibility:visible;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.rd-notes-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--card-border)}
+.rd-notes-head h2{margin:0;font-size:16px;line-height:24px;font-weight:600}
+.rd-notes-close{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--rd-secondary);cursor:pointer}
+.rd-notes-close:hover{background:var(--button-background);color:var(--text)}
+.rd-notes-close:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
+.rd-notes-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 24px 32px;font-size:14px;line-height:22px}
+.rd-notes-body h2{margin:24px 0 8px;font-size:14px;line-height:20px;font-weight:600;color:var(--text)}
+.rd-notes-body p{margin:0 0 12px;color:var(--rd-secondary)}
+.rd-notes-body ul{margin:0;padding:0 0 0 18px;list-style:disc}
+.rd-notes-body li+li{margin-top:10px}
+.rd-notes-body li{list-style:disc}
+.rd-notes-body li{color:var(--rd-secondary)}
+.rd-notes-body li::marker{color:var(--rd-secondary);font-size:12px}
+.rd-notes-body strong{color:var(--text);font-weight:600}
+.rd-notes-body code{font:12px/1 "JetBrains Mono",monospace;padding:2px 4px;border-radius:4px;background:var(--button-background);color:var(--text)}
+@media (prefers-reduced-motion:reduce){.rd-notes,.rd-notes.rd-open,.rd-notes-pill{transition:none}}
+</style>
+<button type="button" class="rd-notes-pill" aria-haspopup="dialog" aria-expanded="false" aria-controls="rd-notes">Що змінилося</button>
+<aside class="rd-notes" id="rd-notes" role="dialog" aria-labelledby="rd-notes-title" tabindex="-1">
+  <div class="rd-notes-head"><h2 id="rd-notes-title">Що змінилось у календарі</h2><button type="button" class="rd-notes-close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="rd-notes-body"></div>
+</aside>
+<script id="redesign-notes">
+/* The panel shows calendar-changes.md, so the document has one source. A tiny Markdown subset is enough:
+   # / ## headings, "- " lists, paragraphs, **bold** and `code`. The H1 becomes the panel title. */
+(() => {
+  const pill = document.querySelector('.rd-notes-pill'), panel = document.getElementById('rd-notes');
+  const body = panel.querySelector('.rd-notes-body'), titleEl = panel.querySelector('#rd-notes-title');
+  const SRC = 'calendar-changes.md';
+  let loaded = false;
+
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  function md(text) {
+    let html = '', list = false;
+    for (const raw of text.split('\n')) {
+      const line = raw.trimEnd();
+      if (!line.startsWith('- ') && list) { html += '</ul>'; list = false; }
+      if (line.startsWith('# ')) titleEl.textContent = line.slice(2);
+      else if (line.startsWith('## ')) html += `<h2>${inline(line.slice(3))}</h2>`;
+      else if (line.startsWith('- ')) { if (!list) { html += '<ul>'; list = true; } html += `<li>${inline(line.slice(2))}</li>`; }
+      else if (line) html += `<p>${inline(line)}</p>`;
+    }
+    return html + (list ? '</ul>' : '');
+  }
+  async function load() {
+    if (loaded) return;
+    try {
+      const r = await fetch(SRC, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      body.innerHTML = md(await r.text()); loaded = true;
+    } catch (e) {
+      body.innerHTML = `<p>Не вдалося завантажити <code>${SRC}</code>. Відкрийте прототип через локальний сервер: <code>python3 -m http.server 4173</code>.</p>`;
+    }
+  }
+
+  const isOpen = () => panel.classList.contains('rd-open');
+  async function open() {
+    load();
+    panel.classList.add('rd-open'); pill.setAttribute('aria-expanded', 'true');
+    panel.focus({ preventScroll: true });
+  }
+  function close(returnFocus) {
+    if (!isOpen()) return;
+    panel.classList.remove('rd-open'); pill.setAttribute('aria-expanded', 'false');
+    if (returnFocus) pill.focus({ preventScroll: true });
+  }
+  pill.addEventListener('click', () => isOpen() ? close(true) : open());
+  panel.querySelector('.rd-notes-close').addEventListener('click', () => close(true));
+  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } });
+  // a click on the dashboard closes the panel, like any popover
+  document.addEventListener('pointerdown', e => { if (isOpen() && !panel.contains(e.target) && !pill.contains(e.target)) close(false); });
+})();
+</script>
 </body></html>
