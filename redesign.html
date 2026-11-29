@@ -1825,6 +1825,12 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
 .rd-notes.rd-open{transform:none;visibility:visible;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .rd-notes-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--card-border)}
 .rd-notes-head h2{margin:0;font-size:16px;line-height:24px;font-weight:600}
+.rd-notes-actions{display:flex;align-items:center;gap:4px}
+.rd-notes-link{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--rd-secondary);font:500 13px/1 Inter,sans-serif;cursor:pointer}
+.rd-notes-link:hover{background:var(--button-background);color:var(--text)}
+.rd-notes-link:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
+.rd-notes-link svg{display:block;flex:none}
+@media (max-width:480px){.rd-notes-link{width:32px;padding:0;justify-content:center}.rd-notes-link span{display:none}}
 .rd-notes-close{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--rd-secondary);cursor:pointer}
 .rd-notes-close:hover{background:var(--button-background);color:var(--text)}
 .rd-notes-close:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
@@ -1842,7 +1848,7 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
 </style>
 <button type="button" class="rd-notes-pill" aria-haspopup="dialog" aria-expanded="false" aria-controls="rd-notes">Що змінилося</button>
 <aside class="rd-notes" id="rd-notes" role="dialog" aria-labelledby="rd-notes-title" tabindex="-1">
-  <div class="rd-notes-head"><h2 id="rd-notes-title">Що змінилось у календарі</h2><button type="button" class="rd-notes-close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="rd-notes-head"><h2 id="rd-notes-title">Що змінилось у календарі</h2><div class="rd-notes-actions"><button type="button" class="rd-notes-link" title="Copy a link that opens this document" aria-label="Copy link to this document"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Copy link</span></button><button type="button" class="rd-notes-close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div>
   <div class="rd-notes-body"></div>
 </aside>
 <script id="redesign-notes">
@@ -1879,17 +1885,34 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
     }
   }
 
+  // the open document has its own address: …/redesign.html#calendar-changes opens the page with the panel out,
+  // and the address bar follows the panel, so a link copied from it opens the document too
+  const HASH = '#calendar-changes';
+  const setHash = on => {
+    if (on === (location.hash === HASH)) return;
+    history.replaceState(null, '', on ? HASH : location.pathname + location.search);
+  };
   const isOpen = () => panel.classList.contains('rd-open');
   async function open() {
     load();
-    panel.classList.add('rd-open'); pill.setAttribute('aria-expanded', 'true');
+    panel.classList.add('rd-open'); pill.setAttribute('aria-expanded', 'true'); setHash(true);
     panel.focus({ preventScroll: true });
   }
   function close(returnFocus) {
     if (!isOpen()) return;
-    panel.classList.remove('rd-open'); pill.setAttribute('aria-expanded', 'false');
+    panel.classList.remove('rd-open'); pill.setAttribute('aria-expanded', 'false'); setHash(false);
     if (returnFocus) pill.focus({ preventScroll: true });
   }
+  if (location.hash === HASH) open();
+  addEventListener('hashchange', () => location.hash === HASH ? open() : close(false));
+
+  const linkBtn = panel.querySelector('.rd-notes-link'), linkLabel = linkBtn.querySelector('span');
+  linkBtn.addEventListener('click', async () => {
+    const url = location.origin + location.pathname + HASH;
+    try { await navigator.clipboard.writeText(url); linkLabel.textContent = 'Copied'; linkBtn.title = 'Copied'; }
+    catch (e) { prompt('Link to this document:', url); }
+    clearTimeout(linkBtn._t); linkBtn._t = setTimeout(() => { linkLabel.textContent = 'Copy link'; linkBtn.title = 'Copy a link that opens this document'; }, 1600);
+  });
   pill.addEventListener('click', () => isOpen() ? close(true) : open());
   panel.querySelector('.rd-notes-close').addEventListener('click', () => close(true));
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } });
