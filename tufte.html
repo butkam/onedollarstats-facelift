@@ -114,6 +114,7 @@ td.bar{width:96px;padding-left:16px;text-align:left}
 @media (prefers-reduced-motion:reduce){.tree .tw::before{transition:none}}
 @media (max-width:860px){.utm :is(th,td):nth-child(4){display:none}}
 @media (max-width:520px){.utm .pre{display:none}.utm td:first-child{white-space:normal}}   /* the channel row already says digest; keep the date */
+.cap{margin:-4px 0 12px;max-width:72ch;font:400 12px/16px var(--sans);color:var(--text2)}
 .keyline{display:flex;gap:16px;align-items:center;font:400 12px/16px var(--sans);color:var(--text2);margin:0 0 10px}
 .keyline i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
 .keyline .u{background:var(--accent)}
@@ -275,6 +276,7 @@ td.bar{width:96px;padding-left:16px;text-align:left}
     <h2>Events</h2>
     <p class="lede">Last 30 days, 1–30 Nov. <b class="mono">869</b> visitors fired <b class="mono">23</b> custom events. Card viewers opened about <b>3</b> cards each.</p>
     <div class="keyline"><span><i class="u"></i>Unique visitors</span><span><i class="t"></i>Total events</span><span id="ev-scale"></span></div>
+    <p class="cap">Per visitor is Total ÷ Unique: how many times, on average, each visitor who fired the event fired it. The longer the line between dot and circle, the more repeats. CR is the share of all 869 visitors.</p>
     <table class="ev">
       <thead><tr><th>Event</th><th>CR</th><th>Unique</th><th>Total</th><th>Per visitor</th><th></th></tr></thead>
       <tbody id="events"></tbody>
@@ -282,6 +284,7 @@ td.bar{width:96px;padding-left:16px;text-align:left}
   </div>
   <aside class="note">
     <p><b>Три числа — одна картинка.</b> Точка — унікальні відвідувачі, коло — всі події, відрізок між ними — повторні дії. Шкала спільна для всіх рядків.</p>
+    <p><b>Per visitor</b> — Total ÷ Unique: скільки разів у середньому подію викликав кожен, хто її взагалі викликав. card_view 3,4× — хто дивився картки, переглянув їх 3–4. Це не «на кожного відвідувача сайту»: частку від усіх 869 показує CR.</p>
     <p><b>Події в кожного проєкту свої,</b> тож блок не вгадує зв’язків між ними й не будує воронок сам: порядок кроків знає лише власник сайту.</p>
   </aside>
 </section>
