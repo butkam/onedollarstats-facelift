@@ -1489,6 +1489,36 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
 
 .rd-range-clear:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
 .rd-range-clear:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
+
+/* phone: presets and calendar side by side need ~444px, so the popover becomes one full-width column —
+   presets as wrapping chips on top, the month below at full width with touch-sized days */
+@media (max-width:500px){
+  .dropdown.svelte-1tgpkal.svelte-1tgpkal{left:2px;width:calc(100vw - 16px);flex-direction:column;max-height:calc(100dvh - 196px);overflow-y:auto;overscroll-behavior:contain;border-radius:8px}
+  .dropdown.svelte-1tgpkal>.p-2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px!important;border-bottom:1px solid var(--popover-border)}
+  .dropdown.svelte-1tgpkal .dropdown-item.svelte-1tgpkal{width:auto;min-width:0;height:32px;align-items:center;padding:0 12px;border:1px solid var(--button-border);border-radius:999px}
+  .dropdown.svelte-1tgpkal .dropdown-item.active-dropdown-item.svelte-1tgpkal{background:var(--text);border-color:var(--text);color:var(--g-surface,#fff)}
+  .dropdown.svelte-1tgpkal>.p-2>.border-dashed,.dropdown.svelte-1tgpkal .rd-preset-gap{display:none}
+  .dropdown.svelte-1tgpkal .rd-preset-label{flex-basis:100%;padding:6px 2px 0}
+  /* Compare is a mode, not a period: it joins Today / Yesterday on the first row, pushed right, which saves a row */
+  .dropdown.svelte-1tgpkal>.p-2>.dropdown-item:nth-child(-n+2){order:-2}
+  .dropdown.svelte-1tgpkal>.p-2>.dropdown-item:last-child{order:-1;margin-left:auto}
+  /* the notes pill sits over the date fields while the period popover is open */
+  body:has(.dropdown-btn.svelte-1tgpkal[aria-expanded="true"]) .rd-notes-pill{display:none}
+  .dropdown.svelte-1tgpkal .vertical-line{display:none}
+  .rd-cal,.rd-cal.rd-one{box-sizing:border-box;width:100%;padding:12px}
+  .rd-cal-months,.rd-cal-titles{grid-template-columns:1fr}
+  .rd-cal-head,.rd-cal-titles{height:36px}
+  .rd-cal-titles .rd-cal-title{line-height:36px}
+  .rd-cal-nav{width:36px;height:36px}
+  .rd-cal-today{height:36px}
+  .rd-cal-row{grid-template-columns:repeat(7,1fr)}
+  .rd-cal-cell{height:40px}
+  .rd-cal-day{width:100%;height:40px}
+  .rd-cal-day.rd-today::after{bottom:6px}
+  .rd-cal.rd-one .rd-cal-foot{column-gap:12px;row-gap:8px}
+  .rd-cal-input{height:40px;font-size:16px}   /* 16px: iOS zooms into smaller fields on focus */
+  .rd-cal-apply{height:40px;font-size:14px}
+}
 </style>
 <script id="redesign-datepicker">
 /* Date range picker. One selection model for everything: a preset, the second click in the calendar,
