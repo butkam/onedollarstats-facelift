@@ -104,11 +104,17 @@ td.bar{width:96px;padding-left:16px;text-align:left}
 .utm .leaf{padding-left:11px}
 .utm tr.l0 td{font-weight:600}
 .utm tr[hidden]{display:none}
-.ex{font-style:italic;color:var(--muted)}
-.exkey{margin:10px 0 0;font:400 12px/16px var(--sans);color:var(--text2)}
+.utm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.utm-key{font:400 12px/16px var(--sans);color:var(--text2)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;padding:2px}
+.seg button{font:500 12px/16px var(--sans);color:var(--text2);background:none;border:0;border-radius:4px;padding:4px 10px;cursor:pointer}
+.seg button[aria-pressed=true]{color:var(--text);background:var(--hover)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.utm .na{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.utm .tw::before{transition:none}}
-@media (max-width:860px){.utm :is(th,td):nth-child(5){display:none}}
-@media (max-width:520px){.utm .pre,.utm .hint{display:none}}   /* the channel row already says digest; keep the date */
+@media (max-width:860px){.utm :is(th,td):nth-child(6){display:none}}
+@media (max-width:520px){.utm :is(th,td):nth-child(4){display:none}}   /* on a phone duration goes first */
+@media (max-width:520px){.utm .pre{display:none}.utm td:first-child{white-space:normal}}   /* the channel row already says digest; keep the date */
 .funnel{margin:0 0 24px}
 .funnel td:first-child{width:auto;max-width:none}
 .funnel td.fb{width:55%;padding-left:16px}
@@ -217,18 +223,24 @@ td.bar{width:96px;padding-left:16px;text-align:left}
 <section class="sec">
   <div>
     <h2>Campaigns</h2>
-    <p class="lede"><b class="mono">11</b> visits came from digest emails, <b>1.9%</b> of all visits. Referrers count them as Direct, because mail apps send no referrer. The 6 Nov issue brought the most, 4.</p>
+    <p class="lede">Last 30 days, 1–30 Nov. <b class="mono">24</b> visits came through tagged links: <b class="mono">17</b> from the digest email, <b class="mono">5</b> from the Instagram bio, <b class="mono">2</b> from shared cards. Email visitors rarely bounce (<b>12%</b>), Instagram ones mostly do (<b>80%</b>). Content <b class="mono">item-07</b> drew 6 of the 17 email clicks.</p>
+    <div class="utm-head">
+      <div class="seg" role="group" aria-label="Group by">
+        <button type="button" data-by="channel" aria-pressed="true">By channel</button>
+        <button type="button" data-by="campaign" aria-pressed="false">By campaign</button>
+      </div>
+      <span class="utm-key">Goal: <span class="mono">digest_end</span> · — not measured separately</span>
+    </div>
     <table class="utm">
-      <thead><tr><th>Channel / issue / link</th><th>Visits</th><th>Bounce</th><th>Read to end</th><th></th></tr></thead>
+      <thead><tr><th id="utm-h">Source · medium / campaign / content</th><th>Visits</th><th>Bounce</th><th>Duration</th><th>Goal</th><th></th></tr></thead>
       <tbody id="utm"></tbody>
     </table>
-    <p class="exkey"><span class="ex">Italic grey</span> is an example: the snapshot has campaign names and visits only.</p>
   </div>
   <aside class="note">
-    <p><b>Мітки вкладені.</b> Канал (source · medium) → випуск (campaign) → посилання в листі (content). Вкладки показували кожну мітку окремо, і з них не видно, яке посилання якого випуску спрацювало. Дерево зберігає комбінації.</p>
-    <p><b>Порівняно з чим?</b> Поруч із візитами — що люди зробили далі: відмови й дочитування дайджесту до кінця. 4 візити, що дочитали, кращі за 10, що одразу пішли.</p>
-    <p><b>Випуски за датою, новий зверху.</b> Кампанія тут — дата випуску, тож порядок за часом показує, чи стають випуски кращими.</p>
-    <p><b>Порожнє не малюємо.</b> utm_term ніде не заданий, тож його рівня немає. Перемикач «спочатку випуск, потім канал» з’явиться, коли той самий випуск піде більш ніж одним каналом.</p>
+    <p><b>Мітки вкладені.</b> Канал (source · medium) → кампанія (campaign) → варіант посилання (content). Що саме стоїть за кампанією й content, вирішує власник сайту: випуск розсилки, екран застосунку, розділ, конкретне посилання. Тому в інтерфейсі лишаються назви самих UTM-міток. Вкладки показували кожну мітку окремо: з них не видно, що <span class="mono">card</span> — це поширення через naia_share, а <span class="mono">link_in_bio</span> — Instagram без кампанії. Дерево зберігає комбінації.</p>
+    <p><b>Перемикач.</b> Кампанія digest-2026-11-09 прийшла і з email, і з naia_share, тому дерево можна перевернути: спочатку кампанія, потім канал. Сортування — за візитами, бо назви кампаній довільні.</p>
+    <p><b>Порівняно з чим?</b> Поруч із візитами — що люди зробили далі. Колонка Goal — відвідувачі, що виконали обрану цільову подію; тут це digest_end, у продукті власник обирає її сам. Email майже не дає відмов, але сидить 4 с проти 2 хв 25 с у середньому по сайту.</p>
+    <p><b>Чесні прогалини.</b> Дашборд не схрещує мітки, тож числа зібрані фільтрами по кожному випуску й джерелу. Де вузол окремо не виміряти (кампанія, що прийшла двома каналами, або кампанія поза топ-8), стоїть «—». utm_term ніде не заданий, тож його рівня немає.</p>
   </aside>
 </section>
 
@@ -306,57 +318,102 @@ const sparkTd = (v, max, w = 80) => `<td class="bar"><span class="spark" style="
   document.getElementById('pages').innerHTML = h;
 })();
 
-/* utm: channel (source · medium) → issue (campaign) → link (content).
-   Real: campaign names and their visits. Example (ex: true): channel tags, links, bounces, read-to-end. */
+/* utm: real data, last 30 days, collected with one dashboard filter per campaign and per source.
+   Leaves are [source · medium, campaign, content, visits]. Metrics are [bounce %, duration, read to end]
+   and exist only where a single filter isolates that node; anything else shows "—". */
 (() => {
-  const issues = [   // [campaign, visits, bounced, read to end, links [content, visits]]
-    ['digest-2026-11-11', 1, 0, 1, [['lead-story', 1]]],
-    ['digest-2026-11-09', 2, 0, 1, [['lead-story', 2]]],
-    ['digest-2026-11-07', 1, 1, 0, [['more-link', 1]]],
-    ['digest-2026-11-06', 4, 1, 2, [['lead-story', 3], ['footer-link', 1]]],
-    ['digest-2026-11-05', 2, 1, 1, [['lead-story', 1], ['footer-link', 1]]],
-    ['digest-2026-11-04', 1, 0, 0, [['lead-story', 1]]],
+  const E = 'nuus_digest · email', IG = 'ig · social', NS = 'naia_share · social';
+  const leaves = [
+    [E, 'digest-2026-11-25', 'item-11', 2], [E, 'digest-2026-11-25', 'item-07', 1],
+    [E, 'digest-2026-11-21', 'item-07', 1],
+    [E, 'digest-2026-11-20', 'item-07', 2], [E, 'digest-2026-11-20', 'item-02', 1],
+    [E, 'digest-2026-11-11', 'item-01', 1],
+    [E, 'digest-2026-11-09', 'item-03', 1],
+    [E, 'digest-2026-11-07', 'item-04', 1],
+    [E, 'digest-2026-11-06', 'item-09', 2], [E, 'digest-2026-11-06', 'item-12', 2],
+    [E, 'digest-2026-11-05', 'item-07', 2],
+    [E, 'digest-2026-11-04', 'item-10', 1],
+    [IG, null, 'link_in_bio', 5],
+    [NS, 'digest-2026-11-22', 'card', 1], [NS, 'digest-2026-11-09', 'card', 1],
   ];
-  const T = issues.reduce((a, r) => a + r[1], 0);                 // 11
-  const B = issues.reduce((a, r) => a + r[2], 0), E = issues.reduce((a, r) => a + r[3], 0);
-  const MAX = Math.max(...issues.map(r => r[1]));
-  const ex = s => `<span class="ex">${s}</span>`;
-  const rate = (k, v) => ex(pct(k, v, 0));
-  const open = new Set(['digest', 'digest-2026-11-06']);         // channel and the biggest issue start expanded
-  let id = 0;
-  const row = (lvl, key, label, parent, visits, bounce, read, kids, bar) => {
+  const chM = { [E]: [12, '4s', 1], [IG]: [80, '16s', 1], [NS]: [0, '7s', 0] };
+  const isM = { 'digest-2026-11-25': [33, '1s', 0], 'digest-2026-11-20': [0, '1s', 0], 'digest-2026-11-11': [0, '1s', 0],
+    'digest-2026-11-09': [0, '5s', 0], 'digest-2026-11-07': [0, '1s', 0], 'digest-2026-11-06': [25, '11s', 1],
+    'digest-2026-11-05': [0, '2s', 0], 'digest-2026-11-04': [0, '3s', 0] };
+  const NO = '(no campaign)';
+  const issueOf = l => l[1] || NO;
+  const chOf = {};                                   // channels each campaign came through
+  leaves.forEach(l => (chOf[issueOf(l)] = chOf[issueOf(l)] || new Set()).add(l[0]));
+  const sum = f => leaves.filter(f).reduce((a, l) => a + l[3], 0);
+  const T = sum(() => true);                         // 24
+  const label = i => i === NO ? `<span class="na">${NO}</span>` : i.replace(/^(digest-)/, '<span class="pre">$1</span>');
+  const byVisits = (a, f = () => true) => a.sort((x, y) => x === NO ? 1 : y === NO ? -1 : sum(l => f(l) && issueOf(l) === y) - sum(l => f(l) && issueOf(l) === x) || y.localeCompare(x));   // names are free-form, so rank by visits
+  const linksIn = f => [...new Set(leaves.filter(f).map(l => l[2]))]
+    .map(n => [n, sum(l => f(l) && l[2] === n)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const maxIssue = Math.max(...Object.keys(chOf).map(i => sum(l => issueOf(l) === i)));
+  const cells = m => m ? `<td class="s">${m[0]}%</td><td class="s">${m[1]}</td><td class="s">${m[2]}</td>`
+                       : '<td class="s na">—</td><td class="s na">—</td><td class="s na">—</td>';
+  const blank = '<td></td><td></td><td></td>';
+  const tb = document.getElementById('utm'), head = document.getElementById('utm-h');
+  let by = 'channel', open, id, h;
+  const row = (lvl, key, text, parent, visits, metrics, kids, bar) => {
     const me = 'u' + id++;
-    const name = kids
-      ? `<button class="tw" aria-expanded="${open.has(key)}">${label}</button>`
-      : `<span class="leaf">${label}</span>`;
-    return `<tr class="l${lvl}" data-id="${me}" data-parent="${parent || ''}" style="--lvl:${lvl}"><td>${name}</td><td>${visits}</td><td class="s">${bounce}</td><td class="s">${read}</td>${bar ? sparkTd(visits, MAX, 64) : '<td></td>'}</tr>`;
+    const name = kids ? `<button class="tw" aria-expanded="${open.has(key)}">${text}</button>` : `<span class="leaf">${text}</span>`;
+    h += `<tr class="l${lvl}" data-id="${me}" data-parent="${parent}" style="--lvl:${lvl}"><td>${name}</td><td>${visits}</td>${metrics}${bar ? sparkTd(visits, maxIssue, 64) : '<td></td>'}</tr>`;
+    return me;
   };
-  let h = '';
-  const ch = 'u0';
-  h += row(0, 'digest', `digest · email <span class="hint">${ex('(source · medium)')}</span>`, '', T, rate(B, T), ex(E), true, false);
-  issues.forEach(([c, v, b, e, links]) => {
-    const iid = 'u' + id;
-    h += row(1, c, c.replace(/^(digest-)/, '<span class="pre">$1</span>'), ch, v, rate(b, v), ex(e), links.length > 0, true);
-    links.forEach(([l, lv]) => { h += row(2, l, ex(l), iid, ex(lv), '', '', false, false); });
-  });
-  const tb = document.getElementById('utm');
-  tb.innerHTML = h;
-  const rows = [...tb.rows];
-  const sync = () => rows.forEach(r => {          // a row shows only if every ancestor is expanded
-    let p = r.dataset.parent, vis = true;
-    while (p) {
-      const pr = rows.find(x => x.dataset.id === p);
-      if (pr.querySelector('.tw').getAttribute('aria-expanded') !== 'true') { vis = false; break; }
-      p = pr.dataset.parent;
+  function build() {
+    id = 0; h = '';
+    if (by === 'channel') {
+      head.textContent = 'Source · medium / campaign / content';
+      Object.keys(chM).sort((a, b) => sum(l => l[0] === b) - sum(l => l[0] === a)).forEach(c => {
+        const cid = row(0, c, c, '', sum(l => l[0] === c), cells(chM[c]), true, false);
+        byVisits([...new Set(leaves.filter(l => l[0] === c).map(issueOf))], l => l[0] === c).forEach(i => {
+          const inI = l => l[0] === c && issueOf(l) === i;
+          if (i === NO) { linksIn(inI).forEach(([n, v]) => row(1, '', n, cid, v, blank, false, false)); return; }
+          const iid = row(1, c + i, label(i), cid, sum(inI), cells(chOf[i].size === 1 ? isM[i] : null), true, true);
+          linksIn(inI).forEach(([n, v]) => row(2, '', n, iid, v, blank, false, false));
+        });
+      });
+    } else {
+      head.textContent = 'Campaign / source · medium / content';
+      byVisits(Object.keys(chOf)).forEach(i => {
+        const inI = l => issueOf(l) === i;
+        const iid = row(0, i, label(i), '', sum(inI), cells(i === NO ? chM[IG] : isM[i]), true, true);
+        const many = chOf[i].size > 1;
+        [...chOf[i]].forEach(c => {
+          const inC = l => inI(l) && l[0] === c;
+          const cid = row(1, i + c, c, iid, sum(inC), many ? cells(null) : blank, true, false);
+          linksIn(inC).forEach(([n, v]) => row(2, '', n, cid, v, blank, false, false));
+        });
+      });
     }
-    r.hidden = !vis;
-  });
+    h += `<tr class="total"><td>Total, tagged visits</td><td>${T}</td><td class="s">25%</td><td class="s na">—</td><td class="s">2</td><td></td></tr>`;
+    tb.innerHTML = h;
+    sync();
+  }
+  function sync() {                                  // a row shows only if every ancestor is expanded
+    const rows = [...tb.rows], byId = Object.fromEntries(rows.map(r => [r.dataset.id, r]));
+    rows.forEach(r => {
+      let p = r.dataset.parent, vis = true;
+      while (p && vis) { vis = byId[p].querySelector('.tw').getAttribute('aria-expanded') === 'true'; p = byId[p].dataset.parent; }
+      r.hidden = !vis;
+    });
+  }
   tb.addEventListener('click', e => {
     const b = e.target.closest('.tw'); if (!b) return;
     b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true');
     sync();
   });
-  sync();
+  const segs = document.querySelectorAll('.seg button');
+  const set = v => {
+    by = v;
+    segs.forEach(x => x.setAttribute('aria-pressed', x.dataset.by === v));
+    open = new Set(v === 'channel' ? [E] : ['digest-2026-11-09', 'digest-2026-11-09' + E, 'digest-2026-11-09' + NS]);
+    build();
+  };
+  segs.forEach(b => b.addEventListener('click', () => set(b.dataset.by)));
+  set('channel');
 })();
 
 /* countries */
