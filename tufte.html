@@ -96,31 +96,25 @@ td.bar{width:96px;padding-left:16px;text-align:left}
 .dd .seg{stroke:var(--accent-soft);stroke-width:2}
 .dd .u{fill:var(--accent)}
 .dd .t{fill:var(--bg);stroke:var(--accent);stroke-width:1.5}
-.utm td:first-child{padding-left:calc(var(--lvl,0) * 20px)}
-.utm .tw{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;max-width:100%}
-.utm .tw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.utm .tw::before{content:"";flex:none;width:0;height:0;border-left:5px solid var(--text2);border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
-.utm .tw[aria-expanded=true]::before{transform:rotate(90deg)}
-.utm .leaf{padding-left:11px}
-.utm tr.l0 td{font-weight:600}
-.utm tr[hidden]{display:none}
+.tree td:first-child{padding-left:calc(var(--lvl,0) * 20px)}
+.tree .tw{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.tree .tw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tree .tw::before{content:"";flex:none;width:0;height:0;border-left:5px solid var(--text2);border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+.tree .tw[aria-expanded=true]::before{transform:rotate(90deg)}
+.tree .leaf{padding-left:11px}
+.tree tr.l0 td{font-weight:600}
+.tree tr[hidden]{display:none}
 .utm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
 .utm-key{font:400 12px/16px var(--sans);color:var(--text2)}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;padding:2px}
 .seg button{font:500 12px/16px var(--sans);color:var(--text2);background:none;border:0;border-radius:4px;padding:4px 10px;cursor:pointer}
 .seg button[aria-pressed=true]{color:var(--text);background:var(--hover)}
 .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.utm .na{color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.utm .tw::before{transition:none}}
+.tree .na{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.tree .tw::before{transition:none}}
 @media (max-width:860px){.utm :is(th,td):nth-child(6){display:none}}
 @media (max-width:520px){.utm :is(th,td):nth-child(4){display:none}}   /* on a phone duration goes first */
 @media (max-width:520px){.utm .pre{display:none}.utm td:first-child{white-space:normal}}   /* the channel row already says digest; keep the date */
-.funnel{margin:0 0 24px}
-.funnel td:first-child{width:auto;max-width:none}
-.funnel td.fb{width:55%;padding-left:16px}
-.fb .trk{display:block;height:8px;background:var(--accent-soft)}   /* everyone who started */
-.fb .done{display:block;height:100%;background:var(--accent)}      /* the part that got this far */
-@media (max-width:860px){.funnel td.fb{width:40%}}
 .keyline{display:flex;gap:16px;align-items:center;font:400 12px/16px var(--sans);color:var(--text2);margin:0 0 10px}
 .keyline i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
 .keyline .u{background:var(--accent)}
@@ -231,7 +225,7 @@ td.bar{width:96px;padding-left:16px;text-align:left}
       </div>
       <span class="utm-key">Goal: <span class="mono">digest_end</span> · — not measured separately</span>
     </div>
-    <table class="utm">
+    <table class="utm tree">
       <thead><tr><th id="utm-h">Source · medium / campaign / content</th><th>Visits</th><th>Bounce</th><th>Duration</th><th>Goal</th><th></th></tr></thead>
       <tbody id="utm"></tbody>
     </table>
@@ -280,24 +274,16 @@ td.bar{width:96px;padding-left:16px;text-align:left}
 <section class="sec">
   <div>
     <h2>Events</h2>
-    <p class="lede">Of <b class="mono">156</b> visitors who started a digest, <b class="mono">49</b> reached the end (<b>31%</b>). Each card viewer opened about <b>4</b> cards.</p>
-    <table class="funnel">
-      <thead><tr><th>Digest funnel</th><th>Visitors</th><th>Of started</th><th></th></tr></thead>
-      <tbody>
-        <tr><td>digest_start</td><td>156</td><td class="s">100%</td><td class="fb"><span class="trk"><span class="done" style="width:100%"></span></span></td></tr>
-        <tr><td>digest_end</td><td>49</td><td class="s">31%</td><td class="fb"><span class="trk"><span class="done" style="width:31.4%"></span></span></td></tr>
-      </tbody>
-    </table>
-    <div class="keyline"><span><i class="u"></i>Unique visitors</span><span><i class="t"></i>Total events</span><span>Same scale, 0–776</span></div>
+    <p class="lede">Last 30 days, 1–30 Nov. <b class="mono">869</b> visitors fired <b class="mono">23</b> custom events. Card viewers opened about <b>3</b> cards each.</p>
+    <div class="keyline"><span><i class="u"></i>Unique visitors</span><span><i class="t"></i>Total events</span><span id="ev-scale"></span></div>
     <table class="ev">
       <thead><tr><th>Event</th><th>CR</th><th>Unique</th><th>Total</th><th>Per visitor</th><th></th></tr></thead>
       <tbody id="events"></tbody>
     </table>
   </div>
   <aside class="note">
-    <p><b>Три числа — одна картинка.</b> Раніше смуга малювала лише CR, а «Total» лишався німим. Тепер точка показує унікальних, коло — всі події, а відрізок між ними — повторні дії.</p>
-    <p><b>Воронка.</b> Пара digest_start → digest_end — єдина справжня воронка в даних. Світла смуга — усі, хто почав, темна — хто дійшов до кінця; світлий залишок і є відтік, 107 людей. Обидві смуги на одній шкалі від нуля.</p>
-    <p>Це унікальні відвідувачі кожної події окремо, а не відстежена послідовність кроків. Для timeline і discovery другий крок більший за перший (51 pick на 47 open), тож воронкою їх не показати. Це варто перевірити в трекінгу.</p>
+    <p><b>Три числа — одна картинка.</b> Точка — унікальні відвідувачі, коло — всі події, відрізок між ними — повторні дії. Шкала спільна для всіх рядків.</p>
+    <p><b>Події в кожного проєкту свої,</b> тож блок не вгадує зв’язків між ними й не будує воронок сам: порядок кроків знає лише власник сайту.</p>
   </aside>
 </section>
 
@@ -435,13 +421,19 @@ const sparkTd = (v, max, w = 80) => `<td class="bar"><span class="spark" style="
   document.getElementById('browsers').innerHTML = h;
 })();
 
-/* events: dot-dash, unique ● and total ○ on one linear scale */
+/* events: real data, last 30 days; unique ● and total ○ on one linear scale */
 (() => {
-  const e = [['card_view',190,776],['digest_start',156,410],['discovery_open_card',152,399],['discovery_view',138,155],['timeline_pick',51,92],['digest_end',49,121],['timeline_open',47,85],['open_party',44,174]];
-  const V = 371, MAX = 776;
-  document.getElementById('events').innerHTML = e.map(([n, u, t]) => {
+  const V = 869;
+  const ev = [['card_view',396,1356],['discovery_view',365,429],['digest_start',318,702],['discovery_open_card',302,674],
+    ['open_party',79,356],['timeline_pick',67,108],['timeline_open',61,99],['digest_depth',58,86],['digest_end',33,41],
+    ['open_primary_source',32,75],['onboarding_start_reading',29,32],['share_click',25,31],['timeline_today',22,24],
+    ['push_promo_view',21,22],['share_card',20,21],['digest_finish',20,21],['device_linked',16,17],['open_fact',8,11],
+    ['open_article',4,4],['push_promo_skip',2,3],['subscribe_focus',2,2],['share_cancel',2,2],['push_promo_enable',2,2]];
+  const MAX = Math.max(...ev.map(e => e[2]));
+  document.getElementById('ev-scale').textContent = `Same scale, 0–${fmt(MAX)}`;
+  document.getElementById('events').innerHTML = ev.map(([n, u, t]) => {
     const xu = (u / MAX * 100).toFixed(2), xt = (t / MAX * 100).toFixed(2);
-    return `<tr><td>${n}</td><td class="s">${pct(u, V)}</td><td>${u}</td><td>${t}</td><td class="s">${(t / u).toFixed(1)}×</td>
+    return `<tr><td>${n}</td><td class="s">${pct(u, V)}</td><td>${fmt(u)}</td><td>${fmt(t)}</td><td class="s">${(t / u).toFixed(1)}×</td>
       <td class="dd"><svg aria-hidden="true"><line class="seg" x1="${xu}%" x2="${xt}%" y1="10" y2="10"/><circle class="t" cx="${xt}%" cy="10" r="4"/><circle class="u" cx="${xu}%" cy="10" r="4"/></svg></td></tr>`;
   }).join('');
 })();
