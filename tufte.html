@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Dollar Stats — Tufte prototype</title>
+<style>
+:root{
+  --bg:#fff; --text:#21272f; --text2:#5f656c; --muted:#8a9097; --rule:#e6e7e9; --axis:#c5c8cc;
+  --accent:#1f8fd6; --accent-soft:color-mix(in srgb,var(--accent) 22%,transparent);
+  --good:#067a43; --note:#5f656c; --hover:rgba(33,39,47,.045);
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111; --text:#ececec; --text2:#a4a9ae; --muted:#7c8187; --rule:#2a2b2d; --axis:#4a4c4f;
+    --accent:#47b7f8; --good:#4cc38a; --note:#a4a9ae; --hover:rgba(255,255,255,.05)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+.page{max-width:1160px;margin:0 auto;padding:24px 32px 80px}
+.mono{font-family:var(--mono)}
+.sub{color:var(--text2)}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--rule)}
+.crumbs{display:flex;align-items:baseline;gap:8px;font-size:14px}
+.crumbs a{color:var(--text2);text-decoration:none}
+.crumbs b{font-weight:600}
+.period{font-size:14px;color:var(--text2)}
+.period b{color:var(--text);font-weight:500}
+.toggle{font:500 13px/16px var(--sans);color:var(--text2);background:none;border:1px solid var(--rule);border-radius:6px;padding:6px 10px;cursor:pointer}
+.toggle:hover{color:var(--text);background:var(--hover)}
+.toggle[aria-pressed=true]{color:var(--text)}
+
+/* two-column Tufte layout: main + margin notes */
+.sec{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:0 48px;padding:28px 0;border-bottom:1px solid var(--rule)}
+.sec:last-of-type{border-bottom:0}
+body.no-notes .sec{grid-template-columns:minmax(0,1fr)}
+body.no-notes .note{display:none}
+.note{font:400 13px/1.55 var(--sans);color:var(--note);border-left:1px solid var(--rule);padding-left:16px;align-self:start}
+.note p{margin:0 0 10px}
+.note p:last-child{margin:0}
+.note b{color:var(--text);font-weight:600}
+h2{margin:0 0 4px;font:600 16px/24px var(--sans)}
+.lede{margin:0 0 16px;color:var(--text2);max-width:60ch}
+.lede b{color:var(--text);font-weight:600}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.kpi{padding:0 20px;border-left:1px solid var(--rule)}
+.kpi:first-child{padding-left:0;border-left:0}
+.kpi-l{font:500 12px/16px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--text2)}
+.kpi-v{font:700 26px/32px var(--mono);letter-spacing:-.02em;margin-top:6px}
+.kpi-c{margin-top:4px;font:400 13px/18px var(--sans);color:var(--text2)}
+.kpi-c .mono{color:var(--text)}
+.kpi-c .d{font-weight:600;color:var(--good)}
+
+/* chart */
+.chart{position:relative;margin-top:4px}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font:400 12px var(--sans);fill:var(--text2)}
+.chart .lbl{font:500 12px var(--mono);fill:var(--text)}
+.chart .ref{stroke:var(--axis);stroke-width:1}
+.chart .ref-l{font-size:12px;fill:var(--text2)}
+.chart .ax{stroke:var(--axis);stroke-width:1}
+.chart .we{fill:var(--text)}
+.tip{position:absolute;pointer-events:none;display:none;padding:6px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.08);font:500 12px/16px var(--sans);color:var(--text2);white-space:nowrap}
+.tip b{display:block;font:700 15px/20px var(--mono);color:var(--text)}
+
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{white-space:nowrap;font:500 12px/16px var(--sans);color:var(--text2);text-align:right;padding:0 0 8px 12px;border-bottom:1px solid var(--rule)}
+th:first-child{text-align:left;padding-left:0}
+td{padding:5px 0 5px 12px;text-align:right;font:400 14px/20px var(--mono);white-space:nowrap}
+td:first-child{text-align:left;padding-left:0;overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}
+td.s{font-size:12px;color:var(--text2)}
+tr.other td{color:var(--text2);border-top:1px solid var(--rule)}
+tr.total td{font-weight:600;border-top:1px solid var(--text2)}
+tbody tr:hover td{background:var(--hover)}
+.spark{display:inline-block;height:2px;background:var(--accent);vertical-align:middle;margin-right:8px;min-width:1px}
+td.bar{width:96px;padding-left:16px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+
+/* events dot-dash */
+.ev td:first-child{width:auto;max-width:none}
+.ev td.dd{width:38%;padding-left:20px}
+.dd svg{display:block;width:100%;height:20px;overflow:visible}
+.dd .seg{stroke:var(--accent-soft);stroke-width:2}
+.dd .u{fill:var(--accent)}
+.dd .t{fill:var(--bg);stroke:var(--accent);stroke-width:1.5}
+.keyline{display:flex;gap:16px;align-items:center;font:400 12px/16px var(--sans);color:var(--text2);margin:0 0 10px}
+.keyline i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+.keyline .u{background:var(--accent)}
+.keyline .t{border:1.5px solid var(--accent)}
+
+.sentence{font:400 15px/1.6 var(--sans);margin:0;max-width:62ch}
+.sentence .mono{font-size:14px}
+
+@media (max-width:860px){
+  .page{padding:16px 16px 64px}
+  .sec{grid-template-columns:minmax(0,1fr)}
+  .note{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0;margin-top:16px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0}
+  .kpi:nth-child(odd){padding-left:0;border-left:0}
+  .twocol{grid-template-columns:1fr}
+  .top{flex-wrap:wrap}
+  .ev td.dd{display:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="top">
+  <div class="crumbs"><a href="redesign.html">Projects</a><span class="sub">/</span><b>news.poliakov.co</b></div>
+  <div class="period">Last 14 days · <b>29 Oct—11 Nov 2026</b> · UTC</div>
+  <button class="toggle" id="notes-toggle" aria-pressed="true">Нотатки Тафті</button>
+</header>
+
+<!-- KPI -->
+<section class="sec">
+  <div>
+    <h2 class="vh" style="position:absolute;left:-9999px">Summary</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-l">Page views</div><div class="kpi-v">1,995</div>
+        <div class="kpi-c"><span class="d">+95%</span><br>was <span class="mono">≈1,023</span></div></div>
+      <div class="kpi"><div class="kpi-l">Visits</div><div class="kpi-v">567</div>
+        <div class="kpi-c"><span class="d">+89%</span><br>was <span class="mono">≈300</span></div></div>
+      <div class="kpi"><div class="kpi-l">Visitors</div><div class="kpi-v">371</div>
+        <div class="kpi-c"><span class="d">+84%</span><br>was <span class="mono">≈202</span></div></div>
+      <div class="kpi"><div class="kpi-l">Visit duration</div><div class="kpi-v">3m 2s</div>
+        <div class="kpi-c"><span class="d">+86%</span><br>was <span class="mono">≈1m 38s</span></div></div>
+      <div class="kpi"><div class="kpi-l">Bounce rate</div><div class="kpi-v">24%</div>
+        <div class="kpi-c"><span class="d">−49 pp</span><br>was <span class="mono">≈73%</span></div></div>
+    </div>
+  </div>
+  <aside class="note">
+    <p><b>«Порівняно з чим?»</b> — головне питання Тафті до будь-якого числа. Стрілка «↗95%» відповідає лише наполовину, тож поруч стоїть і саме попереднє значення.</p>
+    <p>Попередні числа виведені з дельт, тому з «≈». У продукті їх треба брати з API.</p>
+  </aside>
+</section>
+
+<!-- Main chart -->
+<section class="sec">
+  <div>
+    <h2>Page views per day</h2>
+    <p class="lede">Full days averaged <b class="mono">149</b>, twice the previous fortnight’s <b class="mono">≈73</b>. Peak on <b>Sat 31 Oct</b>, dip on <b>Mon 2 Nov</b>.</p>
+    <div class="chart" id="chart" role="img" aria-label="Line chart of page views per day, 29 Oct to 11 Nov 2026. Peak 220 on 31 Oct, low 79 on 2 Nov, today 62 so far. Average of full days 149, previous 14 days about 73 per day."><div class="tip" id="tip"></div></div>
+  </div>
+  <aside class="note">
+    <p><b>Data-ink.</b> Прибрано заливку під лінією, сітку, легенду й перемикач лінія/сходинки: вони не несуть жодного числа.</p>
+    <p><b>Range frame.</b> Вісь Y малюється лише від мінімуму до максимуму даних і підписує саме їх: 57 і 220. Нуль лишається як база.</p>
+    <p><b>Прямі підписи</b> замість легенди: пік, провал 2 Nov і «so far» біля сьогоднішньої точки.</p>
+    <p><b>Контекст.</b> Дві опорні лінії — середнє за повні дні й за попередні 14 днів — показують подвоєння, яке на голому графіку не видно. Дні тижня під датами дають ритм тижня без наведення.</p>
+  </aside>
+</section>
+
+<!-- Pages -->
+<section class="sec">
+  <div>
+    <h2>Most viewed pages</h2>
+    <p class="lede">The home page takes <b>48%</b> of views. The top eight together cover 57%; the other <b>43%</b> is spread over pages not listed here.</p>
+    <table>
+      <thead><tr><th>Page</th><th>Views</th><th>Share</th><th></th></tr></thead>
+      <tbody id="pages"></tbody>
+    </table>
+  </div>
+  <aside class="note">
+    <p><b>Чесний підсумок.</b> Топ-8 мовчки ховав 850 переглядів. Рядок «Other pages» і «Total» показують, що таблиця — не все ціле.</p>
+    <p><b>Слово-графік.</b> Замість широкої заливки під назвою — тонка смуга в окремій колонці, як sparkline: вона показує пропорцію, але не перекрикує число.</p>
+  </aside>
+</section>
+
+<!-- Referrers + UTM -->
+<section class="sec">
+  <div>
+    <h2>Referrers</h2>
+    <p class="sentence">All <span class="mono">1,995</span> page views came with no referrer (<span class="mono">Direct/Unknown</span>). There is nothing to rank yet.</p>
+    <h2 style="margin-top:24px">UTM campaigns</h2>
+    <p class="sentence"><span class="mono">11</span> visits from six digest issues, <span class="mono">1.9%</span> of all visits:
+      <span class="mono">11-06</span> 4 · <span class="mono">11-05</span> 2 · <span class="mono">11-09</span> 2 · <span class="mono">11-04</span> 1 · <span class="mono">11-07</span> 1 · <span class="mono">11-11</span> 1.</p>
+  </div>
+  <aside class="note">
+    <p><b>Одне число — не графік.</b> Картка з одним рядком і смугою на 100% — чиста chartjunk. Речення каже те саме й чесніше.</p>
+    <p>Шість кампаній з одиничними візитами краще читаються в рядку тексту, ніж у таблиці з п’ятьма вкладками.</p>
+  </aside>
+</section>
+
+<!-- Countries -->
+<section class="sec">
+  <div>
+    <h2>Countries</h2>
+    <p class="lede">Poland and Ukraine bring <b>89%</b> of visits. Eleven more countries share the remaining 61.</p>
+    <div class="twocol">
+      <table><thead><tr><th>Country</th><th>Visits</th><th>Share</th><th></th></tr></thead><tbody id="countries-a"></tbody></table>
+      <table><thead><tr><th>Country</th><th>Visits</th><th>Share</th><th></th></tr></thead><tbody id="countries-b"></tbody></table>
+    </div>
+  </div>
+  <aside class="note">
+    <p><b>Карта прибрана.</b> 13 чисел на карті світу — мала щільність даних: площа країни кодує розмір країни, а не візити. Велика Польща і крихітна Чорногорія виглядають важливими не через трафік.</p>
+    <p>Для невеликого набору чисел Тафті радить таблицю: усі 13 країн видно одразу, без «View all».</p>
+  </aside>
+</section>
+
+<!-- Browsers -->
+<section class="sec">
+  <div>
+    <h2>Browsers</h2>
+    <p class="lede"><b>87%</b> of visits have an unknown browser, so the split below rests on just <b class="mono">76</b> visits.</p>
+    <table>
+      <thead><tr><th>Browser</th><th>Visits</th><th>Of known</th><th></th></tr></thead>
+      <tbody id="browsers"></tbody>
+    </table>
+  </div>
+  <aside class="note">
+    <p><b>Довіра до даних.</b> Смуга на 86,6% для «Unknown» робила головним рядком шум. Тепер невідоме винесено в речення, а частки рахуються від відомих 76 візитів.</p>
+    <p>Схоже на дев-дані або ботів — це варто перевірити, а не малювати.</p>
+  </aside>
+</section>
+
+<!-- Events -->
+<section class="sec">
+  <div>
+    <h2>Events</h2>
+    <p class="lede">Of <b class="mono">156</b> visitors who started a digest, <b class="mono">49</b> reached the end (<b>31%</b>). Each card viewer opened about <b>4</b> cards.</p>
+    <div class="keyline"><span><i class="u"></i>Unique visitors</span><span><i class="t"></i>Total events</span><span>Same scale, 0–776</span></div>
+    <table class="ev">
+      <thead><tr><th>Event</th><th>CR</th><th>Unique</th><th>Total</th><th>Per visitor</th><th></th></tr></thead>
+      <tbody id="events"></tbody>
+    </table>
+  </div>
+  <aside class="note">
+    <p><b>Три числа — одна картинка.</b> Раніше смуга малювала лише CR, а «Total» лишався німим. Тепер точка показує унікальних, коло — всі події, а відрізок між ними — повторні дії.</p>
+    <p><b>Числа в реченні.</b> Пара digest_start → digest_end — це воронка; Тафті радить писати висновок прямо поруч із даними, а не лишати його читачеві.</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+const fmt = n => n.toLocaleString('en-US');
+const pct = (v, t, d = 1) => (v / t * 100).toFixed(d) + '%';
+const sparkTd = (v, max, w = 80) => `<td class="bar"><span class="spark" style="width:${Math.max(1, v / max * w).toFixed(1)}px"></span></td>`;
+
+/* pages */
+(() => {
+  const rows = [['/',961],['/settings',57],['/onboarding',30],['/2026-10-30-0',26],['/2026-10-31-0',25],['/2026-11-04-0',20],['/2026-11-11-0',13],['/2026-11-08-5',13]];
+  const T = 1995, top = rows.reduce((s, r) => s + r[1], 0), max = rows[0][1];
+  let h = rows.map(([p, v]) => `<tr><td>${p}</td><td>${fmt(v)}</td><td class="s">${pct(v, T)}</td>${sparkTd(v, max)}</tr>`).join('');
+  h += `<tr class="other"><td>Other pages</td><td>${fmt(T - top)}</td><td class="s">${pct(T - top, T)}</td>${sparkTd(T - top, max)}</tr>`;
+  h += `<tr class="total"><td>Total</td><td>${fmt(T)}</td><td class="s">100%</td><td></td></tr>`;
+  document.getElementById('pages').innerHTML = h;
+})();
+
+/* countries */
+(() => {
+  const c = [['🇵🇱','Poland',382],['🇺🇦','Ukraine',124],['🇺🇸','United States',15],['🇨🇿','Czechia',14],['🇧🇬','Bulgaria',9],['🇵🇹','Portugal',8],['🇳🇱','Netherlands',5],['🇩🇪','Germany',3],['🇨🇭','Switzerland',2],['🇭🇷','Croatia',2],['🇬🇧','United Kingdom',1],['🇮🇪','Ireland',1],['🇲🇪','Montenegro',1]];
+  const T = 567, max = 382;
+  const row = ([f, n, v]) => `<tr><td><span style="font-family:'Apple Color Emoji','Segoe UI Emoji',sans-serif;margin-right:8px">${f}</span><span style="font-family:var(--sans)">${n}</span></td><td>${v}</td><td class="s">${pct(v, T)}</td>${sparkTd(v, max, 64)}</tr>`;
+  document.getElementById('countries-a').innerHTML = c.slice(0, 7).map(row).join('');
+  document.getElementById('countries-b').innerHTML = c.slice(7).map(row).join('') + `<tr class="total"><td style="font-family:var(--sans)">Total, 13 countries</td><td>${T}</td><td class="s">100%</td><td></td></tr>`;
+})();
+
+/* browsers */
+(() => {
+  const b = [['Chrome',53],['Mobile Safari',16],['Safari',5],['Edge',2]];
+  const K = 76;
+  let h = b.map(([n, v]) => `<tr><td style="font-family:var(--sans)">${n}</td><td>${v}</td><td class="s">${pct(v, K)}</td>${sparkTd(v, 53)}</tr>`).join('');
+  h += `<tr class="other"><td style="font-family:var(--sans)">Unknown</td><td>491</td><td class="s">—</td><td></td></tr>`;
+  h += `<tr class="total"><td style="font-family:var(--sans)">Total</td><td>567</td><td class="s"></td><td></td></tr>`;
+  document.getElementById('browsers').innerHTML = h;
+})();
+
+/* events: dot-dash, unique ● and total ○ on one linear scale */
+(() => {
+  const e = [['card_view',190,776],['digest_start',156,410],['discovery_open_card',152,399],['discovery_view',138,155],['timeline_pick',51,92],['digest_end',49,121],['timeline_open',47,85],['open_party',44,174]];
+  const V = 371, MAX = 776;
+  document.getElementById('events').innerHTML = e.map(([n, u, t]) => {
+    const xu = (u / MAX * 100).toFixed(2), xt = (t / MAX * 100).toFixed(2);
+    return `<tr><td>${n}</td><td class="s">${pct(u, V, 2)}</td><td>${u}</td><td>${t}</td><td class="s">${(t / u).toFixed(1)}×</td>
+      <td class="dd"><svg aria-hidden="true"><line class="seg" x1="${xu}%" x2="${xt}%" y1="10" y2="10"/><circle class="t" cx="${xt}%" cy="10" r="4"/><circle class="u" cx="${xu}%" cy="10" r="4"/></svg></td></tr>`;
+  }).join('');
+})();
+
+/* main chart */
+(() => {
+  const vals = [57,206,220,177,79,134,194,164,123,108,147,161,163,62];
+  const n = vals.length, first = Date.UTC(2026, 9, 29), DAY = 864e5;
+  const fullAvg = vals.slice(0, -1).reduce((a, b) => a + b, 0) / (n - 1);   // 148.7
+  const prevAvg = 1995 / 1.95 / 14;                                      // ≈73, derived from +95%
+  const box = document.getElementById('chart'), tip = document.getElementById('tip');
+  const NS = 'http://www.w3.org/2000/svg';
+  const wd = new Intl.DateTimeFormat('en-GB', { weekday: 'narrow', timeZone: 'UTC' });
+  const full = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  let svg, X, Y, W, H, m;
+
+  const el = (tag, a, p = svg) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const txt = (s, a) => { const t = el('text', a); t.textContent = s; return t; };
+
+  function render() {
+    if (svg) svg.remove();
+    const narrow = box.clientWidth < 600;
+    m = { l: 36, r: narrow ? 8 : 132, t: 20, b: 58 };
+    W = box.clientWidth; H = narrow ? 220 : 260;
+    const pw = W - m.l - m.r, ph = H - m.t - m.b, MAX = 230;
+    X = i => m.l + i * pw / (n - 1);
+    Y = v => m.t + ph - v / MAX * ph;
+    svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+    box.prepend(svg);
+
+    // baseline at zero
+    el('line', { class: 'ax', x1: m.l, x2: m.l + pw, y1: Y(0), y2: Y(0) });
+    txt('0', { x: m.l - 8, y: Y(0) + 4, 'text-anchor': 'end' });
+    // range frame: spine only across the data range, labelled with min and max
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    el('line', { class: 'ax', x1: m.l - 4, x2: m.l - 4, y1: Y(lo), y2: Y(hi) });
+    [lo, hi].forEach(v => txt(String(v), { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }));
+
+    // reference lines
+    [[fullAvg, narrow ? 'avg 149' : '149 avg, full days'], [prevAvg, narrow ? 'prev ≈73' : '≈73 previous 14 days']].forEach(([v, s]) => {
+      el('line', { class: 'ref', x1: m.l, x2: m.l + pw + (narrow ? 0 : 8), y1: Y(v), y2: Y(v) });
+      if (!narrow) txt(s, { class: 'ref-l', x: m.l + pw + 12, y: Y(v) + 4 });
+      else txt(s, { class: 'ref-l', x: m.l + 4, y: Y(v) - 5 });
+    });
+
+    // x axis: every day, weekday initial, month at first day of each month
+    const every = narrow ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const d = new Date(first + i * DAY), dow = d.getUTCDay(), weekend = dow === 0 || dow === 6;
+      el('line', { class: 'ax', x1: X(i), x2: X(i), y1: Y(0), y2: Y(0) + 4 });
+      if ((n - 1 - i) % every) continue;
+      txt(String(d.getUTCDate()), { x: X(i), y: Y(0) + 18, 'text-anchor': 'middle', class: weekend ? 'we' : '' });
+      txt(wd.format(d), { x: X(i), y: Y(0) + 32, 'text-anchor': 'middle', class: weekend ? 'we' : '', style: 'font-size:11px' });
+    }
+    txt('Oct', { x: X(0), y: Y(0) + 50, 'text-anchor': 'middle', style: 'font-weight:500' });
+    txt('Nov', { x: X(3), y: Y(0) + 50, 'text-anchor': 'middle', style: 'font-weight:500' });
+
+    // the line: solid for closed days, dashed into today
+    const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`);
+    el('polyline', { points: pts.slice(0, -1).join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    el('polyline', { points: pts.slice(-2).join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-dasharray': '4 4' });
+
+    // direct labels: peak, lowest full day, today
+    const iMax = vals.indexOf(hi), full13 = vals.slice(0, -1), iMin = vals.indexOf(Math.min(...full13.slice(1)));
+    el('circle', { cx: X(iMax), cy: Y(hi), r: 3.5, fill: 'var(--accent)' });
+    txt(String(hi), { class: 'lbl', x: X(iMax), y: Y(hi) - 9, 'text-anchor': 'middle' });
+    el('circle', { cx: X(iMin), cy: Y(vals[iMin]), r: 3.5, fill: 'var(--accent)' });
+    txt(String(vals[iMin]), { class: 'lbl', x: X(iMin), y: Y(vals[iMin]) + 20, 'text-anchor': 'middle' });
+    el('circle', { cx: X(n - 1), cy: Y(vals[n - 1]), r: 3.5, fill: 'var(--bg)', stroke: 'var(--accent)', 'stroke-width': 2 });
+    const tl = txt('', { class: 'lbl', x: X(n - 1) - 2, y: Y(vals[n - 1]) + 22, 'text-anchor': 'end' });
+    tl.innerHTML = `62 <tspan style="font:400 12px var(--sans);fill:var(--text2)">so far today</tspan>`;
+
+    // hover layer
+    const hl = el('line', { x1: 0, x2: 0, y1: m.t, y2: Y(0), stroke: 'var(--accent)', 'stroke-width': 1, style: 'display:none' });
+    const hd = el('circle', { r: 4.5, fill: 'var(--accent)', stroke: 'var(--bg)', 'stroke-width': 2, style: 'display:none' });
+    const hit = el('rect', { x: m.l - 10, y: 0, width: pw + 20, height: H, fill: 'transparent' });
+    const show = i => {
+      const x = X(i), y = Y(vals[i]);
+      hl.setAttribute('x1', x); hl.setAttribute('x2', x); hd.setAttribute('cx', x); hd.setAttribute('cy', y);
+      hl.style.display = hd.style.display = '';
+      const diff = vals[i] - fullAvg;
+      const rel = i === n - 1 ? 'today, incomplete' : (diff >= 0 ? '+' : '−') + Math.abs(Math.round(diff)) + ' vs avg';
+      tip.innerHTML = `<b>${vals[i]}</b>${full.format(first + i * DAY)} · ${rel}`;
+      tip.style.display = 'block';
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(0, x + 12), W - tw) + 'px';
+      tip.style.top = Math.max(0, y - 48) + 'px';
+    };
+    const hide = () => { hl.style.display = hd.style.display = tip.style.display = 'none'; };
+    hit.addEventListener('pointermove', ev => {
+      const r = svg.getBoundingClientRect();
+      const i = Math.round((ev.clientX - r.left - m.l) / (pw / (n - 1)));
+      show(Math.max(0, Math.min(n - 1, i)));
+    });
+    hit.addEventListener('pointerleave', hide);
+  }
+  render();
+  new ResizeObserver(() => { if (Math.abs(box.clientWidth - W) > 1) render(); }).observe(box);
+})();
+
+/* notes toggle */
+(() => {
+  const b = document.getElementById('notes-toggle');
+  b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', on);
+    document.body.classList.toggle('no-notes', !on);
+  });
+})();
+</script>
+</body>
+</html>
