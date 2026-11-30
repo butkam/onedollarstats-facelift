@@ -80,8 +80,14 @@ tr.other td{color:var(--text2);border-top:1px solid var(--rule)}
 tr.total td{font-weight:600;border-top:1px solid var(--text2)}
 tbody tr:hover td{background:var(--hover)}
 .spark{display:inline-block;height:2px;background:var(--accent);vertical-align:middle;margin-right:8px;min-width:1px}
-td.bar{width:96px;padding-left:16px}
+td.bar{width:96px;padding-left:16px;text-align:left}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+/* both halves share one set of column widths, so numbers line up when the halves stack on a phone */
+.twocol table{table-layout:fixed}
+.twocol :is(th,td):first-child{width:auto}
+.twocol :is(th,td):nth-child(2){width:56px}
+.twocol :is(th,td):nth-child(3){width:64px}
+.twocol :is(th,td):nth-child(4){width:80px}
 
 /* events dot-dash */
 .ev td:first-child{width:auto;max-width:none}
@@ -105,8 +111,10 @@ td.bar{width:96px;padding-left:16px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0}
   .kpi:nth-child(odd){padding-left:0;border-left:0}
   .twocol{grid-template-columns:1fr}
+  .twocol table+table thead{display:none}   /* stacked: the second half continues the first list */
   .top{flex-wrap:wrap}
-  .ev td.dd{display:none}
+  .ev td.dd,.ev th:nth-child(6),.ev :is(th,td):nth-child(5){display:none}   /* dot-dash and Per visitor: the lede already says ~4 cards */
+  .ev td:first-child{width:100%;max-width:0}
 }
 </style>
 </head>
