@@ -66,7 +66,7 @@ h2{margin:0 0 4px;font:600 16px/24px var(--sans)}
 .chart .ref-l{font-size:12px;fill:var(--text2)}
 .chart .ax{stroke:var(--axis);stroke-width:1}
 .chart .we{fill:var(--text)}
-.tip{position:absolute;pointer-events:none;display:none;padding:6px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.08);font:500 12px/16px var(--sans);color:var(--text2);white-space:nowrap}
+.tip{position:absolute;pointer-events:none;display:none;padding:2px 4px;background:color-mix(in srgb,var(--bg) 90%,transparent);font:500 12px/16px var(--sans);color:var(--text2);white-space:nowrap}
 .tip b{display:block;font:700 15px/20px var(--mono);color:var(--text)}
 
 /* tables */
@@ -96,12 +96,32 @@ td.bar{width:96px;padding-left:16px;text-align:left}
 .dd .seg{stroke:var(--accent-soft);stroke-width:2}
 .dd .u{fill:var(--accent)}
 .dd .t{fill:var(--bg);stroke:var(--accent);stroke-width:1.5}
+.utm td:first-child{padding-left:calc(var(--lvl,0) * 20px)}
+.utm .tw{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.utm .tw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.utm .tw::before{content:"";flex:none;width:0;height:0;border-left:5px solid var(--text2);border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+.utm .tw[aria-expanded=true]::before{transform:rotate(90deg)}
+.utm .leaf{padding-left:11px}
+.utm tr.l0 td{font-weight:600}
+.utm tr[hidden]{display:none}
+.ex{font-style:italic;color:var(--muted)}
+.exkey{margin:10px 0 0;font:400 12px/16px var(--sans);color:var(--text2)}
+@media (prefers-reduced-motion:reduce){.utm .tw::before{transition:none}}
+@media (max-width:860px){.utm :is(th,td):nth-child(5){display:none}}
+@media (max-width:520px){.utm .pre,.utm .hint{display:none}}   /* the channel row already says digest; keep the date */
+.funnel{margin:0 0 24px}
+.funnel td:first-child{width:auto;max-width:none}
+.funnel td.fb{width:55%;padding-left:16px}
+.fb .trk{display:block;height:8px;background:var(--accent-soft)}   /* everyone who started */
+.fb .done{display:block;height:100%;background:var(--accent)}      /* the part that got this far */
+@media (max-width:860px){.funnel td.fb{width:40%}}
 .keyline{display:flex;gap:16px;align-items:center;font:400 12px/16px var(--sans);color:var(--text2);margin:0 0 10px}
 .keyline i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
 .keyline .u{background:var(--accent)}
 .keyline .t{border:1.5px solid var(--accent)}
 
 .sentence{font:400 15px/1.6 var(--sans);margin:0;max-width:62ch}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sentence .mono{font-size:14px}
 
 @media (max-width:860px){
@@ -130,7 +150,7 @@ td.bar{width:96px;padding-left:16px;text-align:left}
 <!-- KPI -->
 <section class="sec">
   <div>
-    <h2 class="vh" style="position:absolute;left:-9999px">Summary</h2>
+    <h2 class="vh">Summary</h2>
     <div class="kpis">
       <div class="kpi"><div class="kpi-l">Page views</div><div class="kpi-v">1,995</div>
         <div class="kpi-c"><span class="d">+95%</span><br>was <span class="mono">≈1,023</span></div></div>
@@ -156,6 +176,7 @@ td.bar{width:96px;padding-left:16px;text-align:left}
     <h2>Page views per day</h2>
     <p class="lede">Full days averaged <b class="mono">149</b>, twice the previous fortnight’s <b class="mono">≈73</b>. Peak on <b>Sat 31 Oct</b>, dip on <b>Mon 2 Nov</b>.</p>
     <div class="chart" id="chart" role="img" aria-label="Line chart of page views per day, 29 Oct to 11 Nov 2026. Peak 220 on 31 Oct, low 79 on 2 Nov, today 62 so far. Average of full days 149, previous 14 days about 73 per day."><div class="tip" id="tip"></div></div>
+    <table class="vh" id="chart-data"><caption>Page views per day</caption><thead><tr><th>Date</th><th>Views</th></tr></thead><tbody></tbody></table>
   </div>
   <aside class="note">
     <p><b>Data-ink.</b> Прибрано заливку під лінією, сітку, легенду й перемикач лінія/сходинки: вони не несуть жодного числа.</p>
@@ -186,13 +207,28 @@ td.bar{width:96px;padding-left:16px;text-align:left}
   <div>
     <h2>Referrers</h2>
     <p class="sentence">All <span class="mono">1,995</span> page views came with no referrer (<span class="mono">Direct/Unknown</span>). There is nothing to rank yet.</p>
-    <h2 style="margin-top:24px">UTM campaigns</h2>
-    <p class="sentence"><span class="mono">11</span> visits from six digest issues, <span class="mono">1.9%</span> of all visits:
-      <span class="mono">11-06</span> 4 · <span class="mono">11-05</span> 2 · <span class="mono">11-09</span> 2 · <span class="mono">11-04</span> 1 · <span class="mono">11-07</span> 1 · <span class="mono">11-11</span> 1.</p>
   </div>
   <aside class="note">
     <p><b>Одне число — не графік.</b> Картка з одним рядком і смугою на 100% — чиста chartjunk. Речення каже те саме й чесніше.</p>
-    <p>Шість кампаній з одиничними візитами краще читаються в рядку тексту, ніж у таблиці з п’ятьма вкладками.</p>
+  </aside>
+</section>
+
+<!-- UTM -->
+<section class="sec">
+  <div>
+    <h2>Campaigns</h2>
+    <p class="lede"><b class="mono">11</b> visits came from digest emails, <b>1.9%</b> of all visits. Referrers count them as Direct, because mail apps send no referrer. The 6 Nov issue brought the most, 4.</p>
+    <table class="utm">
+      <thead><tr><th>Channel / issue / link</th><th>Visits</th><th>Bounce</th><th>Read to end</th><th></th></tr></thead>
+      <tbody id="utm"></tbody>
+    </table>
+    <p class="exkey"><span class="ex">Italic grey</span> is an example: the snapshot has campaign names and visits only.</p>
+  </div>
+  <aside class="note">
+    <p><b>Мітки вкладені.</b> Канал (source · medium) → випуск (campaign) → посилання в листі (content). Вкладки показували кожну мітку окремо, і з них не видно, яке посилання якого випуску спрацювало. Дерево зберігає комбінації.</p>
+    <p><b>Порівняно з чим?</b> Поруч із візитами — що люди зробили далі: відмови й дочитування дайджесту до кінця. 4 візити, що дочитали, кращі за 10, що одразу пішли.</p>
+    <p><b>Випуски за датою, новий зверху.</b> Кампанія тут — дата випуску, тож порядок за часом показує, чи стають випуски кращими.</p>
+    <p><b>Порожнє не малюємо.</b> utm_term ніде не заданий, тож його рівня немає. Перемикач «спочатку випуск, потім канал» з’явиться, коли той самий випуск піде більш ніж одним каналом.</p>
   </aside>
 </section>
 
@@ -233,6 +269,13 @@ td.bar{width:96px;padding-left:16px;text-align:left}
   <div>
     <h2>Events</h2>
     <p class="lede">Of <b class="mono">156</b> visitors who started a digest, <b class="mono">49</b> reached the end (<b>31%</b>). Each card viewer opened about <b>4</b> cards.</p>
+    <table class="funnel">
+      <thead><tr><th>Digest funnel</th><th>Visitors</th><th>Of started</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>digest_start</td><td>156</td><td class="s">100%</td><td class="fb"><span class="trk"><span class="done" style="width:100%"></span></span></td></tr>
+        <tr><td>digest_end</td><td>49</td><td class="s">31%</td><td class="fb"><span class="trk"><span class="done" style="width:31.4%"></span></span></td></tr>
+      </tbody>
+    </table>
     <div class="keyline"><span><i class="u"></i>Unique visitors</span><span><i class="t"></i>Total events</span><span>Same scale, 0–776</span></div>
     <table class="ev">
       <thead><tr><th>Event</th><th>CR</th><th>Unique</th><th>Total</th><th>Per visitor</th><th></th></tr></thead>
@@ -241,7 +284,8 @@ td.bar{width:96px;padding-left:16px;text-align:left}
   </div>
   <aside class="note">
     <p><b>Три числа — одна картинка.</b> Раніше смуга малювала лише CR, а «Total» лишався німим. Тепер точка показує унікальних, коло — всі події, а відрізок між ними — повторні дії.</p>
-    <p><b>Числа в реченні.</b> Пара digest_start → digest_end — це воронка; Тафті радить писати висновок прямо поруч із даними, а не лишати його читачеві.</p>
+    <p><b>Воронка.</b> Пара digest_start → digest_end — єдина справжня воронка в даних. Світла смуга — усі, хто почав, темна — хто дійшов до кінця; світлий залишок і є відтік, 107 людей. Обидві смуги на одній шкалі від нуля.</p>
+    <p>Це унікальні відвідувачі кожної події окремо, а не відстежена послідовність кроків. Для timeline і discovery другий крок більший за перший (51 pick на 47 open), тож воронкою їх не показати. Це варто перевірити в трекінгу.</p>
   </aside>
 </section>
 
@@ -260,6 +304,59 @@ const sparkTd = (v, max, w = 80) => `<td class="bar"><span class="spark" style="
   h += `<tr class="other"><td>Other pages</td><td>${fmt(T - top)}</td><td class="s">${pct(T - top, T)}</td>${sparkTd(T - top, max)}</tr>`;
   h += `<tr class="total"><td>Total</td><td>${fmt(T)}</td><td class="s">100%</td><td></td></tr>`;
   document.getElementById('pages').innerHTML = h;
+})();
+
+/* utm: channel (source · medium) → issue (campaign) → link (content).
+   Real: campaign names and their visits. Example (ex: true): channel tags, links, bounces, read-to-end. */
+(() => {
+  const issues = [   // [campaign, visits, bounced, read to end, links [content, visits]]
+    ['digest-2026-11-11', 1, 0, 1, [['lead-story', 1]]],
+    ['digest-2026-11-09', 2, 0, 1, [['lead-story', 2]]],
+    ['digest-2026-11-07', 1, 1, 0, [['more-link', 1]]],
+    ['digest-2026-11-06', 4, 1, 2, [['lead-story', 3], ['footer-link', 1]]],
+    ['digest-2026-11-05', 2, 1, 1, [['lead-story', 1], ['footer-link', 1]]],
+    ['digest-2026-11-04', 1, 0, 0, [['lead-story', 1]]],
+  ];
+  const T = issues.reduce((a, r) => a + r[1], 0);                 // 11
+  const B = issues.reduce((a, r) => a + r[2], 0), E = issues.reduce((a, r) => a + r[3], 0);
+  const MAX = Math.max(...issues.map(r => r[1]));
+  const ex = s => `<span class="ex">${s}</span>`;
+  const rate = (k, v) => ex(pct(k, v, 0));
+  const open = new Set(['digest', 'digest-2026-11-06']);         // channel and the biggest issue start expanded
+  let id = 0;
+  const row = (lvl, key, label, parent, visits, bounce, read, kids, bar) => {
+    const me = 'u' + id++;
+    const name = kids
+      ? `<button class="tw" aria-expanded="${open.has(key)}">${label}</button>`
+      : `<span class="leaf">${label}</span>`;
+    return `<tr class="l${lvl}" data-id="${me}" data-parent="${parent || ''}" style="--lvl:${lvl}"><td>${name}</td><td>${visits}</td><td class="s">${bounce}</td><td class="s">${read}</td>${bar ? sparkTd(visits, MAX, 64) : '<td></td>'}</tr>`;
+  };
+  let h = '';
+  const ch = 'u0';
+  h += row(0, 'digest', `digest · email <span class="hint">${ex('(source · medium)')}</span>`, '', T, rate(B, T), ex(E), true, false);
+  issues.forEach(([c, v, b, e, links]) => {
+    const iid = 'u' + id;
+    h += row(1, c, c.replace(/^(digest-)/, '<span class="pre">$1</span>'), ch, v, rate(b, v), ex(e), links.length > 0, true);
+    links.forEach(([l, lv]) => { h += row(2, l, ex(l), iid, ex(lv), '', '', false, false); });
+  });
+  const tb = document.getElementById('utm');
+  tb.innerHTML = h;
+  const rows = [...tb.rows];
+  const sync = () => rows.forEach(r => {          // a row shows only if every ancestor is expanded
+    let p = r.dataset.parent, vis = true;
+    while (p) {
+      const pr = rows.find(x => x.dataset.id === p);
+      if (pr.querySelector('.tw').getAttribute('aria-expanded') !== 'true') { vis = false; break; }
+      p = pr.dataset.parent;
+    }
+    r.hidden = !vis;
+  });
+  tb.addEventListener('click', e => {
+    const b = e.target.closest('.tw'); if (!b) return;
+    b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true');
+    sync();
+  });
+  sync();
 })();
 
 /* countries */
@@ -287,7 +384,7 @@ const sparkTd = (v, max, w = 80) => `<td class="bar"><span class="spark" style="
   const V = 371, MAX = 776;
   document.getElementById('events').innerHTML = e.map(([n, u, t]) => {
     const xu = (u / MAX * 100).toFixed(2), xt = (t / MAX * 100).toFixed(2);
-    return `<tr><td>${n}</td><td class="s">${pct(u, V, 2)}</td><td>${u}</td><td>${t}</td><td class="s">${(t / u).toFixed(1)}×</td>
+    return `<tr><td>${n}</td><td class="s">${pct(u, V)}</td><td>${u}</td><td>${t}</td><td class="s">${(t / u).toFixed(1)}×</td>
       <td class="dd"><svg aria-hidden="true"><line class="seg" x1="${xu}%" x2="${xt}%" y1="10" y2="10"/><circle class="t" cx="${xt}%" cy="10" r="4"/><circle class="u" cx="${xu}%" cy="10" r="4"/></svg></td></tr>`;
   }).join('');
 })();
@@ -362,7 +459,7 @@ const sparkTd = (v, max, w = 80) => `<td class="bar"><span class="spark" style="
     tl.innerHTML = `62 <tspan style="font:400 12px var(--sans);fill:var(--text2)">so far today</tspan>`;
 
     // hover layer
-    const hl = el('line', { x1: 0, x2: 0, y1: m.t, y2: Y(0), stroke: 'var(--accent)', 'stroke-width': 1, style: 'display:none' });
+    const hl = el('line', { x1: 0, x2: 0, y1: m.t, y2: Y(0), stroke: 'var(--axis)', 'stroke-width': 1, style: 'display:none' });
     const hd = el('circle', { r: 4.5, fill: 'var(--accent)', stroke: 'var(--bg)', 'stroke-width': 2, style: 'display:none' });
     const hit = el('rect', { x: m.l - 10, y: 0, width: pw + 20, height: H, fill: 'transparent' });
     const show = i => {
@@ -385,6 +482,7 @@ const sparkTd = (v, max, w = 80) => `<td class="bar"><span class="spark" style="
     });
     hit.addEventListener('pointerleave', hide);
   }
+  document.querySelector('#chart-data tbody').innerHTML = vals.map((v, i) => `<tr><td>${full.format(first + i * DAY)}${i === n - 1 ? ' (so far)' : ''}</td><td>${v}</td></tr>`).join('');
   render();
   new ResizeObserver(() => { if (Math.abs(box.clientWidth - W) > 1) render(); }).observe(box);
 })();
