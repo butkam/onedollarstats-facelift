@@ -1497,17 +1497,19 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
 .rd-range-clear:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
 
 /* phone: presets and calendar side by side need ~444px, so the popover becomes one full-width column —
-   presets as wrapping chips on top, the month below at full width with touch-sized days */
+   the presets fold into one native select with Compare beside it, the month below at full width with touch-sized days */
+.rd-mrow{display:none}
 @media (max-width:500px){
   .dropdown.svelte-1tgpkal.svelte-1tgpkal{left:2px;width:calc(100vw - 16px);flex-direction:column;max-height:calc(100dvh - 196px);overflow-y:auto;overscroll-behavior:contain;border-radius:8px}
-  .dropdown.svelte-1tgpkal>.p-2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px!important;border-bottom:1px solid var(--popover-border)}
-  .dropdown.svelte-1tgpkal .dropdown-item.svelte-1tgpkal{width:auto;min-width:0;height:32px;align-items:center;padding:0 12px;border:1px solid var(--button-border);border-radius:999px}
-  .dropdown.svelte-1tgpkal .dropdown-item.active-dropdown-item.svelte-1tgpkal{background:var(--text);border-color:var(--text);color:var(--g-surface,#fff)}
-  .dropdown.svelte-1tgpkal>.p-2>.border-dashed,.dropdown.svelte-1tgpkal .rd-preset-gap{display:none}
-  .dropdown.svelte-1tgpkal .rd-preset-label{flex-basis:100%;padding:6px 2px 0}
-  /* Compare is a mode, not a period: it joins Today / Yesterday on the first row, pushed right, which saves a row */
-  .dropdown.svelte-1tgpkal>.p-2>.dropdown-item:nth-child(-n+2){order:-2}
-  .dropdown.svelte-1tgpkal>.p-2>.dropdown-item:last-child{order:-1;margin-left:auto}
+  .dropdown.svelte-1tgpkal>.p-2{display:none}
+  .rd-mrow{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--popover-border)}
+  .rd-msel-box{position:relative;flex:1;min-width:0;display:flex}
+  .rd-msel{flex:1;min-width:0;height:40px;padding:0 36px 0 12px;border:1px solid var(--button-border);border-radius:8px;background:var(--card-background,#fff);color:var(--text);font:inherit;font-size:16px;font-weight:500;-webkit-appearance:none;appearance:none;cursor:pointer}
+  .rd-msel:focus-visible{outline:2px solid var(--chart-default);outline-offset:-1px;border-color:transparent}
+  .rd-msel-box svg{position:absolute;right:12px;top:50%;margin-top:-8px;pointer-events:none;color:var(--rd-secondary)}
+  .rd-mcompare{flex:none;height:40px;padding:0 14px;border:1px solid var(--button-border);border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+  .rd-mcompare:disabled{opacity:.5;cursor:default}
+  .rd-mcompare:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
   /* the notes pill sits over the date fields while the period popover is open */
   body:has(.dropdown-btn.svelte-1tgpkal[aria-expanded="true"]) .rd-notes-pill{display:none}
   .dropdown.svelte-1tgpkal .vertical-line{display:none}
@@ -1947,6 +1949,23 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
       nat.addEventListener('change', take);
     });
   }
+
+  /* ---------- phone: presets as one native select, Compare beside it ----------
+     The chip list took four rows above the month. A select keeps one row and opens the system list. It drives the
+     same preset buttons, so picking an option applies the period and closes the popover exactly like a click.
+     A custom range shows as "Custom range". Only visible under 500px (see the style). */
+  const mRow = document.createElement('div'); mRow.className = 'rd-mrow';
+  const opt = b => `<option value="${b.dataset.preset}">${b.dataset.preset}</option>`;
+  mRow.innerHTML = `<span class="rd-msel-box"><select class="rd-msel" aria-label="Period"><option value="" disabled>Custom range</option>${presets.map(opt).join('')}</select>`
+    + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>'
+    + '<button type="button" class="rd-mcompare">Compare</button>';
+  pop.prepend(mRow);
+  const mSel = mRow.querySelector('.rd-msel'), mCmp = mRow.querySelector('.rd-mcompare');
+  const syncSel = () => { mSel.value = applied.preset || ''; };
+  mSel.addEventListener('change', () => { const b = presets.find(x => x.dataset.preset === mSel.value); if (b) b.click(); });
+  if (compareBtn) { mCmp.disabled = compareBtn.disabled; mCmp.addEventListener('click', () => compareBtn.click()); } else mCmp.remove();
+  trigger.addEventListener('click', syncSel);   // runs after the open handler, so it reflects the applied period
+  syncSel();
 
 })();
 </script>
