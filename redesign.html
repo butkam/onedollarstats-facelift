@@ -1419,6 +1419,12 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
 .rd-cal-input.rd-await::placeholder{color:var(--text);opacity:.55}
 .rd-cal-apply{margin-left:4px;height:30px;padding:0 10px 0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;border:0;border-radius:6px;background:var(--text);color:var(--g-surface,#fff);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .rd-cal-apply[hidden]{display:none}
+/* touch: a transparent native date input over the visible field (see the script) */
+.rd-cal-field{position:relative;display:flex;flex:1;min-width:104px;max-width:160px}
+.rd-cal.rd-one .rd-cal-field{max-width:none;min-width:0}
+.rd-cal-field .rd-cal-input{flex:1;width:0;min-width:0;max-width:none}
+.rd-cal-native{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.rd-cal-field:has(.rd-cal-native:focus-visible) .rd-cal-input{outline:2px solid var(--chart-default);outline-offset:-1px;border-color:transparent}
 .rd-cal-apply svg{display:block;flex:none;opacity:.7}
 .rd-cal-apply:focus-visible{outline:2px solid var(--chart-default);outline-offset:2px}
 /* reset for a custom range: the cross takes the chevron's place at the right end of the period pill */
@@ -1459,7 +1465,11 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
   .rd-cal-cell{height:40px}
   .rd-cal-day{width:100%;height:40px}
   .rd-cal-day.rd-today::after{bottom:6px}
-  .rd-cal.rd-one .rd-cal-foot{column-gap:12px;row-gap:8px}
+  .rd-cal.rd-one .rd-cal-foot{column-gap:12px;row-gap:8px;grid-template-columns:auto 1fr auto}
+  /* Apply sits at the end of the "to" row, so it appears without growing the popover past the screen */
+  .rd-cal.rd-one .rd-cal-foot>:nth-child(2){grid-column:2/-1}
+  .rd-cal.rd-one .rd-cal-foot:has(.rd-cal-apply[hidden])>:nth-child(4){grid-column:2/-1}
+  .rd-cal.rd-one .rd-cal-apply{grid-column:3;grid-row:2;justify-self:stretch;margin:0}
   .rd-cal-input{height:40px;font-size:16px}   /* 16px: iOS zooms into smaller fields on focus */
   .rd-cal-apply{height:40px;font-size:14px}
 }
@@ -1850,6 +1860,37 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
     inp.addEventListener('paste', () => setTimeout(() => { const t = parse(inp.value); if (t !== null) { inp.value = fmt(t, true); inp.dispatchEvent(new Event('input', { bubbles: true })); selectSeg(0); } }));
   }
   [inS, inE].forEach(segInit);
+
+  /* ---------- touch screens: the system date picker instead of the keyboard ----------
+     Typing into the segmented field on a phone fights the on-screen keyboard: every keystroke rewrites the value and
+     moves the selection, iOS scrolls to the caret each time, and inside the sticky toolbar that throws the page up.
+     So on a coarse pointer a transparent native date input lies over each field: a tap opens the wheel (iOS) or the
+     calendar (Android), no keyboard appears, and the visible field keeps the "29 Oct 2026" format. The picked date
+     goes through the same input event as typing, so the calendar previews it and Apply appears. */
+  if (matchMedia('(pointer: coarse)').matches) {
+    const iso = t => new Date(t).toISOString().slice(0, 10);
+    [inS, inE].forEach(inp => {
+      const box = document.createElement('span'); box.className = 'rd-cal-field';
+      inp.replaceWith(box); box.appendChild(inp);
+      const nat = document.createElement('input');
+      nat.type = 'date'; nat.className = 'rd-cal-native'; nat.id = inp.id + '-native'; nat.max = iso(TODAY);
+      box.appendChild(nat);
+      const label = calHost.querySelector(`label[for="${inp.id}"]`); if (label) label.htmlFor = nat.id;
+      inp.readOnly = true; inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true');   // the native input is the control now
+      const sync = () => { const t = parse(inp.value); nat.value = t === null ? '' : iso(t); };
+      nat.addEventListener('focus', sync);
+      nat.addEventListener('pointerdown', sync);
+      const take = () => {
+        if (!nat.value) return;                                    // iOS "Reset" clears the picker; the field keeps its date
+        const t = Date.parse(nat.value);                           // YYYY-MM-DD parses as UTC midnight, like the rest
+        if (Number.isNaN(t)) return;
+        inp.value = fmt(t, true);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      nat.addEventListener('input', take);
+      nat.addEventListener('change', take);
+    });
+  }
 
 })();
 </script>
