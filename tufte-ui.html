@@ -1496,6 +1496,12 @@ html[data-theme="dark"] .rd-cal{--rd-band:color-mix(in srgb,var(--text) 15%,var(
 .rd-range-clear:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
 .rd-range-clear:focus-visible{outline:2px solid var(--chart-default);outline-offset:1px}
 
+/* the popover floats over the cards: soft shadow and the same 8px radius as the other floating panels */
+.dropdown.svelte-1tgpkal.svelte-1tgpkal{border-radius:8px;box-shadow:0 12px 32px -8px var(--rd-shadow),0 2px 6px -2px var(--rd-shadow)}
+/* dark: the popover had kept the original dashboard's neutral greys (#1c1c1c, border #414141, hover #111 — darker
+   than the popover itself). Here it takes the redesign's blue-greys, one step lighter than the card it opens over,
+   so it reads as raised the same way it does in light; hover lightens like every other hover in the dark theme. */
+html[data-theme="dark"]{--popover-background:color-mix(in srgb,#fff 4%,var(--g-surface));--popover-border:var(--g-line);--popover-background-accent:var(--g-hover)}
 /* phone: presets and calendar side by side need ~444px, so the popover becomes one full-width column —
    the presets fold into one native select with Compare beside it, the month below at full width with touch-sized days */
 .rd-mrow{display:none}
