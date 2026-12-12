@@ -12,7 +12,8 @@
 - `dashboard.html` — оригінальний знімок дашборда (Last 14 days), для порівняння.
 - `dashboard-30d.html` — знімок за 30 днів, де видно баг зі зникненням осі X.
 - `audit.md` — аудит дизайну та розбір бага осі X.
-- `calendar-changes.md` — що змінилось у календарі; у прототипі відкривається темною таблеткою внизу по центру або одразу за посиланням [redesign.html#calendar-changes](https://butkam.github.io/onedollarstats-facelift/redesign.html#calendar-changes).
+- `changelog.md` — ченджлог `redesign.html` по днях; у прототипі відкривається таблеткою «Що змінилося» внизу по центру, зміни календаря там згорнуті окремим розділом.
+- `calendar-changes.md` — що змінилось у календарі (показується в ченджлозі згорнутим розділом); раніше відкривався одразу за посиланням [redesign.html#calendar-changes](https://butkam.github.io/onedollarstats-facelift/redesign.html#calendar-changes).
 
 ## Як переглянути
 
