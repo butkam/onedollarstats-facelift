@@ -1328,6 +1328,10 @@ html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
 .rd-plot>.rd-span{background:color-mix(in srgb,var(--chart-default) 50%,var(--card-background))!important;height:2px!important;margin-top:-1px!important}
 /* both lines 2px, centred on the same row as the dots (the dot centre sits exactly on the 50% line) */
 .rd-plot:before{height:2px!important;margin-top:-1px}
+/* the base is the text colour at low alpha, not a fixed grey: it sits the same step above whatever is under it,
+   so it stays visible on a hovered row (the hover tint is also translucent) */
+.rd-plot:before{background:color-mix(in srgb,var(--g-text) 9%,transparent)!important}
+html[data-theme="dark"] .rd-plot:before{background:color-mix(in srgb,var(--g-text) 9%,transparent)!important}
 /* Dec 12 — optical fit: equal ink gaps title-caps → digits → delta line (value moved 2px up, 2px more below it),
    and the arrow pulled left by its own side bearing so the delta line starts flush with the title and the number */
 .data-card.svelte-1m58wzk .card-value.svelte-1m58wzk{margin:4px 0 4px!important}
