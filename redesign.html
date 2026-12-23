@@ -1323,8 +1323,9 @@ dialog.rd-zoom::backdrop{background:rgba(17,18,20,.36)}
 html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
 .rd-zoom-head{flex:none;display:flex;align-items:center;gap:8px;padding:16px 16px 12px 32px}
 .rd-zoom-title{margin:0;min-width:0;font:600 16px/24px "IBM Plex Sans",sans-serif;color:var(--g-text);white-space:nowrap}
-.rd-zoom-title i{margin:0 .1em;font-style:normal;font-weight:400;color:var(--g-text-2)}   /* the "/" between the parts */
-.rd-zoom-title b{display:inline-block;min-width:20px;margin-left:8px;padding:0 6px;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);background:var(--g-page);font:500 12px/20px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:center;color:var(--g-text-2);vertical-align:1.5px}
+.rd-zoom-title{display:flex;align-items:center}
+.rd-zoom-title i{margin:0 6px;font-style:normal;font-weight:400;color:var(--g-text-2)}   /* the "/" between the parts */
+.rd-zoom-title b{position:relative;top:.5px;min-width:24px;margin-left:10px;padding:0 8px;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);background:var(--g-page);font:500 14px/24px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:center;color:var(--g-text-2)}
 .rd-zoom-search{display:flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 12px;border-radius:999px;background:var(--g-page);color:var(--g-text-2)}
 .rd-zoom-search:focus-within{outline:2px solid var(--g-focus);outline-offset:0}
 .rd-zoom-search input{width:160px;min-width:0;padding:0;border:0;background:none;outline:none;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text)}
