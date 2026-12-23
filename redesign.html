@@ -718,6 +718,9 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
   const fullAvg = vals.slice(0, -1).reduce((a, b) => a + b, 0) / (n - 1);
   // previous period's daily average, from the Page Views tile's "was …" (that tile is filled in by a later script)
   const prevAvgNow = () => { const b = document.querySelector('.rd-was b'); return b ? parseFloat(b.textContent.replace(/[^0-9.]/g, '')) / n : null; };
+  // Compare on: the previous 14 days, day by day (made-up shape, scaled to the previous total in the Page Views tile)
+  const SHAPE = [88,104,121,97,64,83,110,126,98,72,91,109,118,95];
+  const prevVals = () => { const a = prevAvgNow(); return document.documentElement.classList.contains('rd-compare') && a ? SHAPE.map(v => Math.round(v * a * n / 1376)) : null; };
   const fmtWd = new Intl.DateTimeFormat('en-GB', { weekday: 'narrow', timeZone: 'UTC' });
   const fmtMon = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
   window.rdChart = { vals, MAX, first, mode: () => mode };
@@ -747,7 +750,7 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
     [0, lo, hi].forEach(v => txt(v, { x: -10, y: Y(v) + 4, 'text-anchor': 'end', class: 'left-text svelte-1femmya rd-num' }));
     // reference lines: average of full days and the previous period's daily average
     // (their labels are placed on the chart at the end, where neither the line nor other labels are)
-    const refs = [[fullAvg, narrow ? 'avg' : 'avg, full days', ''], [prevAvgNow(), narrow ? 'prev' : 'prev. 14 days', '']].filter(r => r[0] != null);
+    const refs = [[fullAvg, narrow ? 'avg' : 'avg, full days', ''], [prevVals() ? null : prevAvgNow(), narrow ? 'prev' : 'prev. 14 days', '']].filter(r => r[0] != null);
     refs.forEach(([v]) => el('line', { x1: 0, x2: PW, y1: Y(v), y2: Y(v), class: 'rd-ref' }));
     // x: every day (every other on phones) — date, weekday initial, month once
     const every = (mode === 'step' ? slot : step) >= 26 ? 1 : 2;
@@ -760,6 +763,13 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
       txt(fmtWd.format(d), { x, y: H + 33, 'text-anchor': 'middle', class: 'bottom-label svelte-1femmya rd-wd' + we });
       const mon = fmtMon.format(d);
       if (mon !== lastMon) { txt(mon, { x, y: H + 52, 'text-anchor': 'middle', class: 'bottom-label svelte-1femmya rd-mon' }); lastMon = mon; }
+    }
+    const pv = prevVals();
+    if (pv) {
+      let d = 'M0,' + Y(pv[0]);
+      if (mode === 'line') pv.forEach((v, i) => { if (i) d += ' L' + (i * step).toFixed(2) + ',' + Y(v); });
+      else pv.forEach((v, i) => { d += (i ? ' V' + Y(v) : '') + ' H' + ((i + 1) * slot).toFixed(2); });
+      el('path', { class: 'rd-prev-line', d });
     }
     band = el('rect', { class: 'rd-step-band', y: 0, height: H, width: slot.toFixed(2) });
     if (mode === 'line') {
@@ -781,7 +791,7 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
     const line = mode === 'line';
     if (line) [iHi, iLo].forEach(i => el('circle', { cx: cx(i), cy: Y(vals[i]), r: 3.5, class: 'rd-mark' }));
     txt(hi, line ? { x: cx(iHi) + 8, y: Y(hi) + 4, class: 'rd-lbl rd-num' } : { x: cx(iHi), y: Y(hi) - 6, 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
-    txt(vals[iLo], { x: cx(iLo), y: Y(vals[iLo]) + 20, 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
+    txt(vals[iLo], { x: cx(iLo), y: Math.max(Y(vals[iLo]), pv ? Y(pv[iLo]) : 0) + 20,   /* below both lines */ 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
     txt(`<tspan class="rd-num">${vals[n - 1]}</tspan> <tspan class="rd-lbl-s">so far today</tspan>`, { x: PW - (line ? 2 : 4), y: Y(vals[n - 1]) + 22, 'text-anchor': 'end', class: 'rd-lbl' });
     // reference labels on the chart: try spots along each line, above and below it, keep the one furthest from the data
     const sy = x => {   // the series' y at pixel x
@@ -829,8 +839,10 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
       band.setAttribute('x', (i * slot).toFixed(2)); band.style.display = '';
     }
     if (hovered !== i) {
+      const pv = prevVals();
       tip.innerHTML = '<span class="rd-tip-val">' + vals[i].toLocaleString('en-US') + ' <small>views</small></span>' +
-        '<span class="rd-tip-date">' + fmtTip.format(first + i * 864e5) + ' · ' + rel + '</span>';
+        '<span class="rd-tip-date">' + fmtTip.format(first + i * 864e5) + ' · ' + rel + '</span>' +
+        (pv ? '<span class="rd-tip-prev"><b>' + pv[i].toLocaleString('en-US') + '</b> on ' + fmtTip.format(first + (i - n) * 864e5) + '</span>' : '');
       hovered = i;
     }
     tip.style.display = 'flex';
@@ -851,6 +863,7 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
 
   new ResizeObserver(() => { if (Math.round(svg.getBoundingClientRect().width) !== W) render(); }).observe(svg);
   render();
+  document.addEventListener('rd-compare', render);
   document.addEventListener('DOMContentLoaded', render);   // once the KPI tiles know the previous period
   const seg = document.querySelector('[data-seg="chart"]');
   if (seg) seg.addEventListener('click', e => { const b = e.target.closest('.rd-seg-btn'); if (b && b.dataset.value !== mode) { mode = b.dataset.value; render(); } });
@@ -1299,13 +1312,19 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
 .rd-zoom-btn:focus-visible{outline:2px solid var(--g-focus);outline-offset:1px}
 .rd-card-tools{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
 .rd-card-tools>.rd-zoom-btn{margin:0 -4px 0 0}
-dialog.rd-zoom{position:fixed;inset:0;margin:max(32px,10vh) auto auto!important;outline:none;width:min(720px,calc(100vw - 32px));height:fit-content;max-height:min(760px,calc(100vh - 64px));padding:0;border:1px solid var(--card-border);border-radius:var(--rd-card-r);background:var(--card-background);color:var(--text);box-shadow:0 24px 48px -12px rgba(0,0,0,.28),0 4px 12px -4px rgba(0,0,0,.12);overflow:hidden}
+dialog.rd-zoom{position:fixed;inset:0;margin:auto!important;outline:none;width:min(720px,calc(100vw - 32px));height:fit-content;max-height:var(--rd-zoom-max);padding:0;border:1px solid var(--card-border);border-radius:var(--rd-card-r);background:var(--card-background);color:var(--text);box-shadow:0 24px 48px -12px rgba(0,0,0,.28),0 4px 12px -4px rgba(0,0,0,.12);overflow:hidden}
+/* Dec 23 — a short list sits in the middle of the screen, a long one takes the whole height minus the margins. The height is
+   fixed when the dialog opens (script), so it does not jump while you search. The page behind does not scroll. */
+dialog.rd-zoom{--rd-zoom-max:calc(100vh - 64px);--rd-zoom-max:calc(100dvh - 64px)}
 dialog.rd-zoom[open]{display:flex;flex-direction:column}
+html:has(dialog.rd-zoom[open]){scrollbar-gutter:stable}   /* no sideways jump where scrollbars take space */
+html:has(dialog.rd-zoom[open]) body{overflow:hidden!important}
 dialog.rd-zoom::backdrop{background:rgba(17,18,20,.36)}
 html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
 .rd-zoom-head{flex:none;display:flex;align-items:center;gap:8px;padding:16px 16px 12px 32px}
 .rd-zoom-title{margin:0;min-width:0;font:600 16px/24px "IBM Plex Sans",sans-serif;color:var(--g-text);white-space:nowrap}
-.rd-zoom-title b{margin-left:6px;font:400 14px/24px "IBM Plex Mono",monospace;color:var(--g-text-2)}
+.rd-zoom-title i{margin:0 .1em;font-style:normal;font-weight:400;color:var(--g-text-2)}   /* the "/" between the parts */
+.rd-zoom-title b{display:inline-block;min-width:20px;margin-left:8px;padding:0 6px;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);background:var(--g-page);font:500 12px/20px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:center;color:var(--g-text-2);vertical-align:1.5px}
 .rd-zoom-search{display:flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 12px;border-radius:999px;background:var(--g-page);color:var(--g-text-2)}
 .rd-zoom-search:focus-within{outline:2px solid var(--g-focus);outline-offset:0}
 .rd-zoom-search input{width:160px;min-width:0;padding:0;border:0;background:none;outline:none;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text)}
@@ -1314,18 +1333,22 @@ html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
 .rd-zoom-close{flex:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:999px;background:none;color:var(--g-text-2);cursor:pointer}
 .rd-zoom-close:hover{background:var(--g-hover)}
 .rd-zoom-close:focus-visible{outline:2px solid var(--g-focus);outline-offset:1px}
-.rd-zoom-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 24px 24px}
+.rd-zoom-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:none;padding:0 24px}   /* none: the macOS bounce would drag the pinned rows along */
+.rd-zoom-body>*{flex:none}
+/* column names and the summary rows (Other, Unknown, Total) stay in view, only the list between them scrolls */
+.rd-zoom-body>.rd-foot{position:sticky;bottom:0;z-index:1;margin-top:auto;padding-bottom:12px;background:var(--card-background)}
 .rd-zoom-body>.rd-head{position:sticky;top:0;z-index:1;margin:0;padding:4px 0 8px;background:var(--card-background)}
-.rd-zoom-list{display:flex;flex-direction:column}
+.rd-zoom-list{display:flex;flex-direction:column;padding-bottom:5px}   /* same gap as under the column names */
 .rd-zoom [hidden]{display:none!important}   /* rows are display:flex, which beats the hidden attribute */
-.rd-zoom-empty{margin:16px 8px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
+.rd-zoom-empty{margin:5px 8px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
 @media (max-width:640px){
-  dialog.rd-zoom{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 16px);margin:8px auto auto!important;border-radius:12px}
+  dialog.rd-zoom{--rd-zoom-max:calc(100vh - 16px);--rd-zoom-max:calc(100dvh - 16px);width:calc(100vw - 16px);max-width:none;border-radius:12px}
   .rd-zoom-head{flex-wrap:wrap;padding:12px 8px 8px 16px}
   .rd-zoom-search{order:3;flex:1 0 100%;margin:4px 8px 0 0}
   .rd-zoom-search input{width:100%}
   .rd-zoom-close{margin-left:auto}
-  .rd-zoom-body{padding:0 8px 16px}
+  .rd-zoom-body{padding:0 8px}
+  .rd-zoom-body>.rd-foot{padding-bottom:8px}
 }
 @media (prefers-reduced-motion:no-preference){dialog.rd-zoom[open]{animation:rd-zoom-in .16s cubic-bezier(.2,.8,.2,1)}}
 @keyframes rd-zoom-in{from{opacity:0;transform:translateY(8px) scale(.98)}}
@@ -1338,12 +1361,12 @@ html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
   const I_CLOSE = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
   const dlg = document.createElement('dialog');
   dlg.className = 'rd-zoom'; dlg.tabIndex = -1; dlg.setAttribute('aria-labelledby', 'rd-zoom-title');
-  dlg.innerHTML = `<header class="rd-zoom-head"><h2 class="rd-zoom-title" id="rd-zoom-title"><span></span><b></b></h2>
+  dlg.innerHTML = `<header class="rd-zoom-head"><h2 class="rd-zoom-title" id="rd-zoom-title"></h2>
     <label class="rd-zoom-search">${I_SEARCH}<input type="search" placeholder="Search" aria-label="Search the list" autocomplete="off" spellcheck="false"></label>
     <button type="button" class="rd-zoom-close" aria-label="Close">${I_CLOSE}</button></header>
     <div class="rd-zoom-body"></div>`;
   document.body.append(dlg);
-  const titleEl = dlg.querySelector('.rd-zoom-title span'), countEl = dlg.querySelector('.rd-zoom-title b');
+  const titleEl = dlg.querySelector('.rd-zoom-title');
   const input = dlg.querySelector('input'), body = dlg.querySelector('.rd-zoom-body');
 
   const CARDS = [['svelte-qzc4p1', 'Pages'], ['svelte-g18gjr', 'Referrers'], ['svelte-hldn5q', 'Locations'],
@@ -1356,7 +1379,6 @@ html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
       const hit = !q || r.querySelector('.rd-name').textContent.toLowerCase().includes(q);
       r.hidden = !hit; if (hit) n++;
     });
-    const foot = body.querySelector('.rd-foot'); if (foot) foot.hidden = !!q;
     body.querySelector('.rd-zoom-empty').hidden = n > 0;
   };
   input.addEventListener('input', filter);
@@ -1373,18 +1395,21 @@ html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
     const l = document.createElement('div'); l.className = 'rd-zoom-list'; l.style.rowGap = getComputedStyle(list).rowGap;
     l.innerHTML = full ? full.rows : list.innerHTML;
     body.append(l);
-    if (footHtml) body.insertAdjacentHTML('beforeend', `<div class="rd-foot">${footHtml}</div>`);
     body.insertAdjacentHTML('beforeend', '<p class="rd-zoom-empty" hidden>Nothing matches your search</p>');
-    // a tab that is shown in the card (Browser / Campaign …) is named in the title, like the card does
+    if (footHtml) body.insertAdjacentHTML('beforeend', `<div class="rd-foot">${footHtml}</div>`);
+    // "Devices / Browser" and a badge: the tab that is open in the card, then how many rows there are (when all of them are here)
     const tab = card.querySelector('.tab-button-active');
-    titleEl.textContent = label + (tab && label === 'Devices' ? ' · ' + tab.textContent.trim() : '') + ':';
-    const count = full ? full.count : l.children.length;
-    countEl.textContent = partial ? '' : count;
-    titleEl.textContent = countEl.textContent ? titleEl.textContent : titleEl.textContent.replace(/:$/, '');
+    const count = partial ? 0 : full ? full.count : l.children.length;
+    titleEl.innerHTML = label + (tab && tab.dataset.view !== 'live' ? ' <i>/</i> ' + tab.textContent.trim() : '') + (count ? ` <b>${count}</b>` : '');
     input.value = ''; filter();
     opener = from || null;
     if (window.rdFullPaths) rdFullPaths(l);   // long page paths are shown whole in the dialog
+    dlg.style.minHeight = '';
     dlg.showModal();
+    dlg.style.minHeight = `min(${dlg.offsetHeight}px, var(--rd-zoom-max))`;
+    // a row reached with Tab must not stop under the pinned header or totals
+    const pin = q => { const n = body.querySelector(':scope > ' + q); return n ? n.offsetHeight : 0; };
+    body.style.scrollPaddingBlock = `${pin('.rd-head') + 4}px ${pin('.rd-foot') + 4}px`;
     body.scrollTop = 0;
     dlg.focus({ preventScroll: true });   // the search field gets focus on click or Tab, not on open
   }
@@ -1487,7 +1512,8 @@ html[data-theme="dark"] .rd-plot:before{background:color-mix(in srgb,var(--g-tex
 /* Dec 12 — long page paths in Most viewed pages.
    The folders ("/blog/2026/11/") are quiet and give way first, cut with an ellipsis; the last segment — the page
    itself — keeps the primary colour and is never cut unless it alone is wider than the cell (then its middle is).
-   Hovering a cut row (or tapping it on a phone) shows the whole path over the row, with Open and Copy. */
+   Hovering a row (or tapping it on a phone) shows the whole path over the row, with Filter, Open and Copy.
+   Dec 23: a click on the path filters by the page, as on production; Open is only the ↗ icon. */
 .rd-row--path .rd-name{display:flex;min-width:0}
 .rd-pre{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--g-text)}   /* the whole path in one colour (Dec 12) */
 .rd-slug{flex:none;white-space:nowrap;color:var(--g-text)}
@@ -1530,6 +1556,7 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   const I_OPEN = svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>');
   const I_COPY = svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>');
   const I_OK = svg('<path d="M20 6 9 17l-5-5"/>');
+  const I_FILTER = svg('<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>'), I_X = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
   const split = p => { const i = p.lastIndexOf('/', p.length - 2); return i <= 0 ? ['', p] : [p.slice(0, i + 1), p.slice(i + 1)]; };
 
   // name cell: quiet folders that shrink first, then the page; if the page alone is too wide, cut its middle
@@ -1549,10 +1576,10 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   };
   window.rdFitPaths = root => root.querySelectorAll('.rd-name[data-path]').forEach(fit);
   // the ⤢ dialog has room: whole paths, no cuts
-  window.rdFullPaths = root => root.querySelectorAll('.rd-name[data-path]').forEach(el => {
+  window.rdFullPaths = root => { root.querySelectorAll('.rd-pathpop').forEach(x => x.remove()); root.querySelectorAll('.rd-name[data-path]').forEach(el => {
     const [pre, slug] = split(el.dataset.path);
     el.innerHTML = (pre ? `<span class="rd-pre">${esc(pre)}</span>` : '') + `<span class="rd-slug">${esc(slug)}</span>`;
-  });
+  }); };
 
   const card = document.querySelector('.chart-wrapper.svelte-qzc4p1'); if (!card) return;
   card.querySelectorAll('.bar-chart > .rd-row').forEach((r, i) => {
@@ -1564,11 +1591,43 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
 
   // the full path over the row
   const pop = document.createElement('div');
-  pop.className = 'rd-pathpop'; pop.setAttribute('role', 'tooltip');
-  pop.innerHTML = `<span class="rd-pathpop-text"></span><a class="rd-pathpop-btn" target="_blank" rel="noopener" aria-label="Open page" title="Open page">${I_OPEN}</a><button type="button" class="rd-pathpop-btn" aria-label="Copy link" title="Copy link">${I_COPY}</button>`;
+  pop.className = 'rd-pathpop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Page actions');
+  pop.innerHTML = `<span class="rd-pathpop-text"></span><button type="button" class="rd-pathpop-btn rd-pathpop-filter"></button><a class="rd-pathpop-btn" target="_blank" rel="noopener" aria-label="Open page" title="Open page">${I_OPEN}</a><button type="button" class="rd-pathpop-btn" aria-label="Copy link" title="Copy link">${I_COPY}</button>`;
   card.append(pop);
-  const text = pop.querySelector('.rd-pathpop-text'), open = pop.querySelector('a'), copy = pop.querySelector('button');
-  let row = null, hideT;
+  const text = pop.querySelector('.rd-pathpop-text'), open = pop.querySelector('a'), copy = pop.querySelector('button:last-child'), filt = pop.querySelector('.rd-pathpop-filter');
+  let row = null, hideT, page = null;
+
+  /* the page filter: the list keeps the chosen page, a chip in the toolbar names it and removes it */
+  const rows = [...card.querySelectorAll('.rd-row--path')], foot = card.querySelector('.rd-foot');
+  const other = foot.querySelector('.rd-row--other'), total = foot.querySelector('.rd-row--total .rd-val'), TOTAL = total.textContent;
+  const cell = r => [r.querySelector('.rd-share'), r.querySelector('.rd-spark i')];
+  rows.forEach(r => { const [sh, bar] = cell(r); r._rd = [sh.textContent, bar.style.width]; r.setAttribute('aria-pressed', 'false'); });
+  const chip = document.createElement('div'); chip.className = 'rd-chip rd-page'; chip.hidden = true;
+  chip.innerHTML = `<span class="rd-chip-text">Page is <b></b></span><button type="button" class="rd-chip-x" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+  const chipX = chip.querySelector('button'), say = document.createElement('div'); say.className = 'rd-sr'; say.setAttribute('role', 'status'); card.append(say);
+  document.addEventListener('DOMContentLoaded', () => document.querySelector('.rd-chips').append(chip));   // the row is made by the period picker, further down
+  const setPage = path => {
+    page = path; hide();
+    rows.forEach(r => {
+      const on = r.querySelector('.rd-name').dataset.path === path, [sh, bar] = cell(r);
+      r.classList.toggle('rd-out', !!path && !on); r.setAttribute('aria-pressed', on);
+      sh.textContent = on ? '100%' : r._rd[0]; bar.style.width = on ? '100%' : r._rd[1];
+      if (on) total.textContent = r.querySelector('.rd-val').textContent;
+    });
+    if (!path) total.textContent = TOTAL;
+    other.classList.toggle('rd-out', !!path);
+    const z = card.querySelector('.rd-zoom-btn'); if (z) z.disabled = !!path;   // one page: no longer list to open
+    chip.hidden = !path;
+    if (path) {
+      const [pre, slug] = split(path);
+      chip.querySelector('b').innerHTML = (pre ? '<span class="rd-pre">…/</span>' : '') + `<span class="rd-slug">${esc(slug)}</span>`;
+      chip.title = path; chipX.setAttribute('aria-label', 'Remove filter: page is ' + path);
+    }
+    say.textContent = path ? 'Filtered by page ' + path : 'Page filter removed';
+    rdFitPaths(card);
+  };
+  const toggle = path => setPage(page === path ? null : path);
+  chipX.addEventListener('click', () => { setPage(null); document.querySelector('.filters-button').focus(); });
   const show = r => {
     clearTimeout(hideT);
     if (row === r && pop.classList.contains('rd-open')) return;
@@ -1576,6 +1635,9 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
     const path = r.querySelector('.rd-name').dataset.path, [pre, slug] = split(path);
     text.innerHTML = (pre ? `<span class="rd-pre">${esc(pre)}</span>` : '') + `<span class="rd-slug">${esc(slug)}</span>`;
     open.href = SITE + path;
+    const on = page === path; filt.innerHTML = on ? I_X : I_FILTER;
+    filt.title = on ? 'Remove filter' : 'Filter by this page'; filt.setAttribute('aria-label', filt.title);
+    if (r.nextElementSibling !== pop) r.after(pop);   // right after its row, so Tab goes from the row to the actions
     copy.innerHTML = I_COPY; copy.classList.remove('rd-done');
     const cr = card.getBoundingClientRect(), rr = r.getBoundingClientRect();
     // the overlay's text starts where the row's text starts and is centred on the row
@@ -1602,13 +1664,35 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
       l.classList.toggle('rd-line-off', y >= pb.top - 2 && y <= pb.bottom + 2);
     });
   };
-  const hide = () => { pop.classList.remove('rd-open'); row = null; card.querySelectorAll('.rd-line-off').forEach(l => l.classList.remove('rd-line-off')); };
+  const hide = () => { pop.classList.remove('rd-open'); row = null; if (pop.parentElement !== card) card.append(pop); card.querySelectorAll('.rd-line-off').forEach(l => l.classList.remove('rd-line-off')); };
   const later = () => { clearTimeout(hideT); hideT = setTimeout(hide, 120); };
   const touch = matchMedia('(hover: none)');
   card.querySelectorAll('.rd-row--path').forEach(r => {
     r.addEventListener('mouseenter', () => { if (!touch.matches) show(r); });   // the same overlay for every row, cut or not
     r.addEventListener('mouseleave', () => { if (!touch.matches) later(); });
-    r.addEventListener('click', e => { if (touch.matches) { e.stopPropagation(); row === r ? hide() : show(r); } });
+    // mouse and Enter filter at once (⌘/Ctrl opens the page); a tap first shows the whole path with its actions
+    r.addEventListener('click', e => {
+      const path = r.querySelector('.rd-name').dataset.path;
+      if (e.metaKey || e.ctrlKey) window.open(SITE + path, '_blank', 'noopener');
+      else if (touch.matches && e.detail) { e.stopPropagation(); row === r ? hide() : show(r); }
+      else { toggle(path); if (!e.detail) r.focus(); }
+    });
+    r.addEventListener('focus', () => { if (r.matches(':focus-visible')) show(r); });
+  });
+  card.addEventListener('focusout', e => { if (row && e.relatedTarget && e.relatedTarget !== row && !pop.contains(e.relatedTarget)) hide(); });
+  pop.addEventListener('click', e => {
+    if (e.target.closest('.rd-pathpop-btn') && !e.target.closest('.rd-pathpop-filter')) return;
+    if (!row || String(getSelection())) return;   // selecting the path to copy it is not a click
+    const r = row, keyboard = !e.detail; toggle(r.querySelector('.rd-name').dataset.path);
+    if (keyboard) r.focus();
+  });
+  // the same in the ⤢ dialog: pick a page there, the dialog closes and the list is filtered
+  document.addEventListener('click', e => {
+    const n = e.target.closest('.rd-zoom .rd-row--path .rd-name, .rd-zoom .rd-row--path'); if (!n) return;
+    const path = (n.dataset.path ? n : n.querySelector('.rd-name')).dataset.path, d = n.closest('dialog');
+    if (e.metaKey || e.ctrlKey) return void window.open(SITE + path, '_blank', 'noopener');
+    d.addEventListener('close', () => chipX.focus({ preventScroll: true }), { once: true });
+    setPage(path); d.close();
   });
   pop.addEventListener('mouseenter', () => clearTimeout(hideT));
   pop.addEventListener('mouseleave', () => { if (!touch.matches) later(); });
@@ -1665,7 +1749,7 @@ document.querySelectorAll('.chart.svelte-1m58wzk > .rd-legend').forEach(l => l.r
   </header>
   <div class="rd-sizebar" role="radiogroup" aria-label="Image size"><button class="rd-sizeopt" role="radio" aria-checked="false" data-size="1600x900" aria-label="X / Twitter, 1600 by 900" data-tip="X / Twitter · 1600 × 900"><svg class="rd-ratio" width="20" height="12" viewBox="0 0 20 12" aria-hidden="true"><path d="M5.09,0.5 H14.91 C16.23,0.5 16.89,0.5 17.61,0.72 C18.38,1.01 18.99,1.62 19.28,2.39 C19.5,3.11 19.5,3.77 19.5,5.09 V6.91 C19.5,8.23 19.5,8.89 19.28,9.61 C18.99,10.38 18.38,10.99 17.61,11.28 C16.89,11.5 16.23,11.5 14.91,11.5 H5.09 C3.77,11.5 3.11,11.5 2.39,11.28 C1.62,10.99 1.01,10.38 0.72,9.61 C0.5,8.89 0.5,8.23 0.5,6.91 V5.09 C0.5,3.77 0.5,3.11 0.72,2.39 C1.01,1.62 1.62,1.01 2.39,0.72 C3.11,0.5 3.77,0.5 5.09,0.5 Z"/></svg></button><button class="rd-sizeopt" role="radio" aria-checked="false" data-size="1200x630" aria-label="Facebook, LinkedIn, 1200 by 630" data-tip="Facebook, LinkedIn · 1200 × 630"><svg class="rd-ratio" width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><path d="M5,0.5 H15 C16.3,0.5 16.94,0.5 17.64,0.72 C18.4,1 19,1.6 19.28,2.36 C19.5,3.06 19.5,3.7 19.5,5 V5 C19.5,6.3 19.5,6.94 19.28,7.64 C19,8.4 18.4,9 17.64,9.28 C16.94,9.5 16.3,9.5 15,9.5 H5 C3.7,9.5 3.06,9.5 2.36,9.28 C1.6,9 1,8.4 0.72,7.64 C0.5,6.94 0.5,6.3 0.5,5 V5 C0.5,3.7 0.5,3.06 0.72,2.36 C1,1.6 1.6,1 2.36,0.72 C3.06,0.5 3.7,0.5 5,0.5 Z"/></svg></button><button class="rd-sizeopt" role="radio" aria-checked="false" data-size="1080x1080" aria-label="Instagram post, 1080 by 1080" data-tip="Instagram post · 1080 × 1080"><svg class="rd-ratio" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.09,0.5 H10.91 C12.23,0.5 12.89,0.5 13.61,0.72 C14.38,1.01 14.99,1.62 15.28,2.39 C15.5,3.11 15.5,3.77 15.5,5.09 V10.91 C15.5,12.23 15.5,12.89 15.28,13.61 C14.99,14.38 14.38,14.99 13.61,15.28 C12.89,15.5 12.23,15.5 10.91,15.5 H5.09 C3.77,15.5 3.11,15.5 2.39,15.28 C1.62,14.99 1.01,14.38 0.72,13.61 C0.5,12.89 0.5,12.23 0.5,10.91 V5.09 C0.5,3.77 0.5,3.11 0.72,2.39 C1.01,1.62 1.62,1.01 2.39,0.72 C3.11,0.5 3.77,0.5 5.09,0.5 Z"/></svg></button><button class="rd-sizeopt" role="radio" aria-checked="false" data-size="1080x1350" aria-label="Instagram portrait, 1080 by 1350" data-tip="Instagram portrait · 1080 × 1350"><svg class="rd-ratio" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M5.09,0.5 H10.91 C12.23,0.5 12.89,0.5 13.61,0.72 C14.38,1.01 14.99,1.62 15.28,2.39 C15.5,3.11 15.5,3.77 15.5,5.09 V14.91 C15.5,16.23 15.5,16.89 15.28,17.61 C14.99,18.38 14.38,18.99 13.61,19.28 C12.89,19.5 12.23,19.5 10.91,19.5 H5.09 C3.77,19.5 3.11,19.5 2.39,19.28 C1.62,18.99 1.01,18.38 0.72,17.61 C0.5,16.89 0.5,16.23 0.5,14.91 V5.09 C0.5,3.77 0.5,3.11 0.72,2.39 C1.01,1.62 1.62,1.01 2.39,0.72 C3.11,0.5 3.77,0.5 5.09,0.5 Z"/></svg></button><button class="rd-sizeopt" role="radio" aria-checked="false" data-size="1080x1920" aria-label="Stories, Reels, 1080 by 1920" data-tip="Stories, Reels · 1080 × 1920"><svg class="rd-ratio" width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M5.09,0.5 H6.91 C8.23,0.5 8.89,0.5 9.61,0.72 C10.38,1.01 10.99,1.62 11.28,2.39 C11.5,3.11 11.5,3.77 11.5,5.09 V14.91 C11.5,16.23 11.5,16.89 11.28,17.61 C10.99,18.38 10.38,18.99 9.61,19.28 C8.89,19.5 8.23,19.5 6.91,19.5 H5.09 C3.77,19.5 3.11,19.5 2.39,19.28 C1.62,18.99 1.01,18.38 0.72,17.61 C0.5,16.89 0.5,16.23 0.5,14.91 V5.09 C0.5,3.77 0.5,3.11 0.72,2.39 C1.01,1.62 1.62,1.01 2.39,0.72 C3.11,0.5 3.77,0.5 5.09,0.5 Z"/></svg></button></div>
   <div class="rd-snap-stage"><span class="rd-guide rd-guide--h" data-g="t"></span><span class="rd-guide rd-guide--h" data-g="b"></span><span class="rd-guide rd-guide--v" data-g="l"></span><span class="rd-guide rd-guide--v" data-g="r"></span><canvas class="rd-snap-canvas" role="img" aria-label="Snapshot preview"></canvas></div>
-  <footer class="rd-snap-bar">
+  <div class="rd-snap-bar">
     <div class="rd-snap-controls">
       <div class="rd-field"><span class="rd-field-label" id="rd-l-bg">Theme</span>
         <div class="rd-bgpick"><button class="rd-bgpick-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rd-l-bg rd-bg-current" data-bg-toggle><span class="rd-swatch rd-swatch--current" data-bg="blue" aria-hidden="true"></span><span class="rd-sr" id="rd-bg-current">Blue dots</span><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button><div class="rd-bgpick-pop" role="listbox" aria-labelledby="rd-l-bg" hidden><button class="rd-swatch" role="option" aria-selected="false" data-bg="none" aria-label="No background" style=""></button><button class="rd-swatch" role="option" aria-selected="false" data-bg="light" aria-label="Light" style="background:#f1f2f3"></button><button class="rd-swatch" role="option" aria-selected="false" data-bg="black" aria-label="Black" style="background:#111214"></button><button class="rd-swatch" role="option" aria-selected="false" data-bg="blue" aria-label="Blue dots" style="background:radial-gradient(rgba(255,255,255,.55) .7px,transparent 1px) 0 0/6px 6px,#1677c4"></button><button class="rd-swatch" role="option" aria-selected="false" data-bg="olive" aria-label="Olive topography" style="background:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e6ebcf%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%22.8%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M2-2C6%201%2013%203%2026%202%22%2F%3E%3Cpath%20d%3D%22M-2%202C5%206%2014%208%2026%209%22%2F%3E%3Cpath%20d%3D%22M-2%208C6%2011%2014%2014%2026%2017%22%2F%3E%3Cpath%20d%3D%22M-2%2015C6%2017%2013%2020%2024%2026%22%2F%3E%3Cpath%20d%3D%22M-2%2022C3%2023%207%2025%2010%2027%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E) center/cover no-repeat,#5c6a3e"></button><button class="rd-swatch" role="option" aria-selected="false" data-bg="waves" aria-label="Dark waves" style="background:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%220.0%22%20cy%3D%220.0%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%223.1%22%20cy%3D%220.4%22%20r%3D%220.66%22%20fill-opacity%3D%220.81%22%2F%3E%3Ccircle%20cx%3D%225.9%22%20cy%3D%220.6%22%20r%3D%220.55%22%20fill-opacity%3D%220.70%22%2F%3E%3Ccircle%20cx%3D%228.3%22%20cy%3D%220.6%22%20r%3D%220.41%22%20fill-opacity%3D%220.56%22%2F%3E%3Ccircle%20cx%3D%2210.2%22%20cy%3D%220.3%22%20r%3D%220.29%22%20fill-opacity%3D%220.44%22%2F%3E%3Ccircle%20cx%3D%2211.8%22%20cy%3D%22-0.1%22%20r%3D%220.25%22%20fill-opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%2213.5%22%20cy%3D%22-0.5%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%2215.7%22%20cy%3D%22-0.6%22%20r%3D%220.51%22%20fill-opacity%3D%220.66%22%2F%3E%3Ccircle%20cx%3D%2218.6%22%20cy%3D%22-0.3%22%20r%3D%220.67%22%20fill-opacity%3D%220.82%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%220.3%22%20r%3D%220.68%22%20fill-opacity%3D%220.83%22%2F%3E%3Ccircle%20cx%3D%221.0%22%20cy%3D%222.9%22%20r%3D%220.60%22%20fill-opacity%3D%220.75%22%2F%3E%3Ccircle%20cx%3D%223.6%22%20cy%3D%223.0%22%20r%3D%220.47%22%20fill-opacity%3D%220.62%22%2F%3E%3Ccircle%20cx%3D%225.7%22%20cy%3D%222.9%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%227.6%22%20cy%3D%222.6%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%229.3%22%20cy%3D%222.2%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%2211.1%22%20cy%3D%221.9%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%2213.2%22%20cy%3D%221.8%22%20r%3D%220.49%22%20fill-opacity%3D%220.64%22%2F%3E%3Ccircle%20cx%3D%2216.0%22%20cy%3D%222.0%22%20r%3D%220.64%22%20fill-opacity%3D%220.79%22%2F%3E%3Ccircle%20cx%3D%2219.2%22%20cy%3D%222.4%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%2222.5%22%20cy%3D%222.9%22%20r%3D%220.62%22%20fill-opacity%3D%220.77%22%2F%3E%3Ccircle%20cx%3D%221.1%22%20cy%3D%225.4%22%20r%3D%220.41%22%20fill-opacity%3D%220.56%22%2F%3E%3Ccircle%20cx%3D%223.1%22%20cy%3D%225.2%22%20r%3D%220.29%22%20fill-opacity%3D%220.44%22%2F%3E%3Ccircle%20cx%3D%224.8%22%20cy%3D%224.8%22%20r%3D%220.25%22%20fill-opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%226.5%22%20cy%3D%224.4%22%20r%3D%220.30%22%20fill-opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%228.5%22%20cy%3D%224.2%22%20r%3D%220.41%22%20fill-opacity%3D%220.56%22%2F%3E%3Ccircle%20cx%3D%2210.9%22%20cy%3D%224.2%22%20r%3D%220.54%22%20fill-opacity%3D%220.69%22%2F%3E%3Ccircle%20cx%3D%2213.7%22%20cy%3D%224.4%22%20r%3D%220.66%22%20fill-opacity%3D%220.81%22%2F%3E%3Ccircle%20cx%3D%2216.8%22%20cy%3D%224.8%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%2219.9%22%20cy%3D%225.2%22%20r%3D%220.65%22%20fill-opacity%3D%220.80%22%2F%3E%3Ccircle%20cx%3D%2222.7%22%20cy%3D%225.4%22%20r%3D%220.50%22%20fill-opacity%3D%220.65%22%2F%3E%3Ccircle%20cx%3D%2224.9%22%20cy%3D%225.3%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%220.6%22%20cy%3D%227.5%22%20r%3D%220.28%22%20fill-opacity%3D%220.43%22%2F%3E%3Ccircle%20cx%3D%222.1%22%20cy%3D%227.0%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%223.9%22%20cy%3D%226.7%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%226.0%22%20cy%3D%226.6%22%20r%3D%220.48%22%20fill-opacity%3D%220.63%22%2F%3E%3Ccircle%20cx%3D%228.7%22%20cy%3D%226.7%22%20r%3D%220.61%22%20fill-opacity%3D%220.76%22%2F%3E%3Ccircle%20cx%3D%2211.7%22%20cy%3D%227.0%22%20r%3D%220.69%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%2214.8%22%20cy%3D%227.4%22%20r%3D%220.69%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%2217.7%22%20cy%3D%227.7%22%20r%3D%220.61%22%20fill-opacity%3D%220.76%22%2F%3E%3Ccircle%20cx%3D%2220.4%22%20cy%3D%227.8%22%20r%3D%220.48%22%20fill-opacity%3D%220.63%22%2F%3E%3Ccircle%20cx%3D%2222.5%22%20cy%3D%227.7%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%2224.2%22%20cy%3D%227.3%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%22-0.1%22%20cy%3D%229.5%22%20r%3D%220.25%22%20fill-opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%221.5%22%20cy%3D%229.1%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%223.7%22%20cy%3D%229.0%22%20r%3D%220.51%22%20fill-opacity%3D%220.66%22%2F%3E%3Ccircle%20cx%3D%226.5%22%20cy%3D%229.2%22%20r%3D%220.65%22%20fill-opacity%3D%220.80%22%2F%3E%3Ccircle%20cx%3D%229.6%22%20cy%3D%229.6%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%2212.7%22%20cy%3D%2210.0%22%20r%3D%220.65%22%20fill-opacity%3D%220.80%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%2210.2%22%20r%3D%220.54%22%20fill-opacity%3D%220.69%22%2F%3E%3Ccircle%20cx%3D%2217.9%22%20cy%3D%2210.2%22%20r%3D%220.40%22%20fill-opacity%3D%220.55%22%2F%3E%3Ccircle%20cx%3D%2219.9%22%20cy%3D%2210.0%22%20r%3D%220.29%22%20fill-opacity%3D%220.44%22%2F%3E%3Ccircle%20cx%3D%2221.6%22%20cy%3D%229.6%22%20r%3D%220.25%22%20fill-opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%2223.3%22%20cy%3D%229.2%22%20r%3D%220.29%22%20fill-opacity%3D%220.44%22%2F%3E%3Ccircle%20cx%3D%22-0.5%22%20cy%3D%2211.7%22%20r%3D%220.28%22%20fill-opacity%3D%220.43%22%2F%3E%3Ccircle%20cx%3D%221.3%22%20cy%3D%2211.4%22%20r%3D%220.44%22%20fill-opacity%3D%220.59%22%2F%3E%3Ccircle%20cx%3D%224.0%22%20cy%3D%2211.5%22%20r%3D%220.63%22%20fill-opacity%3D%220.78%22%2F%3E%3Ccircle%20cx%3D%227.2%22%20cy%3D%2212.0%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%2210.4%22%20cy%3D%2212.5%22%20r%3D%220.63%22%20fill-opacity%3D%220.78%22%2F%3E%3Ccircle%20cx%3D%2213.2%22%20cy%3D%2212.6%22%20r%3D%220.48%22%20fill-opacity%3D%220.63%22%2F%3E%3Ccircle%20cx%3D%2215.3%22%20cy%3D%2212.5%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%2217.1%22%20cy%3D%2212.2%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%2218.8%22%20cy%3D%2211.8%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%2220.7%22%20cy%3D%2211.5%22%20r%3D%220.35%22%20fill-opacity%3D%220.50%22%2F%3E%3Ccircle%20cx%3D%2222.8%22%20cy%3D%2211.4%22%20r%3D%220.48%22%20fill-opacity%3D%220.63%22%2F%3E%3Ccircle%20cx%3D%22-0.7%22%20cy%3D%2214.0%22%20r%3D%220.30%22%20fill-opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%221.3%22%20cy%3D%2213.8%22%20r%3D%220.52%22%20fill-opacity%3D%220.67%22%2F%3E%3Ccircle%20cx%3D%224.4%22%20cy%3D%2214.2%22%20r%3D%220.68%22%20fill-opacity%3D%220.83%22%2F%3E%3Ccircle%20cx%3D%227.8%22%20cy%3D%2214.7%22%20r%3D%220.67%22%20fill-opacity%3D%220.82%22%2F%3E%3Ccircle%20cx%3D%2210.7%22%20cy%3D%2215.0%22%20r%3D%220.51%22%20fill-opacity%3D%220.66%22%2F%3E%3Ccircle%20cx%3D%2212.9%22%20cy%3D%2214.9%22%20r%3D%220.33%22%20fill-opacity%3D%220.48%22%2F%3E%3Ccircle%20cx%3D%2214.5%22%20cy%3D%2214.5%22%20r%3D%220.25%22%20fill-opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%2216.1%22%20cy%3D%2214.0%22%20r%3D%220.29%22%20fill-opacity%3D%220.44%22%2F%3E%3Ccircle%20cx%3D%2218.1%22%20cy%3D%2213.8%22%20r%3D%220.41%22%20fill-opacity%3D%220.56%22%2F%3E%3Ccircle%20cx%3D%2220.5%22%20cy%3D%2213.8%22%20r%3D%220.56%22%20fill-opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2223.4%22%20cy%3D%2214.1%22%20r%3D%220.66%22%20fill-opacity%3D%220.81%22%2F%3E%3Ccircle%20cx%3D%22-0.8%22%20cy%3D%2216.4%22%20r%3D%220.32%22%20fill-opacity%3D%220.47%22%2F%3E%3Ccircle%20cx%3D%221.3%22%20cy%3D%2216.2%22%20r%3D%220.55%22%20fill-opacity%3D%220.70%22%2F%3E%3Ccircle%20cx%3D%224.6%22%20cy%3D%2216.7%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%228.1%22%20cy%3D%2217.3%22%20r%3D%220.62%22%20fill-opacity%3D%220.77%22%2F%3E%3Ccircle%20cx%3D%2210.7%22%20cy%3D%2217.4%22%20r%3D%220.41%22%20fill-opacity%3D%220.56%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%2217.0%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%2213.8%22%20cy%3D%2216.5%22%20r%3D%220.28%22%20fill-opacity%3D%220.43%22%2F%3E%3Ccircle%20cx%3D%2215.7%22%20cy%3D%2216.2%22%20r%3D%220.43%22%20fill-opacity%3D%220.58%22%2F%3E%3Ccircle%20cx%3D%2218.2%22%20cy%3D%2216.3%22%20r%3D%220.59%22%20fill-opacity%3D%220.74%22%2F%3E%3Ccircle%20cx%3D%2221.2%22%20cy%3D%2216.6%22%20r%3D%220.69%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%2224.4%22%20cy%3D%2217.0%22%20r%3D%220.69%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%22-0.8%22%20cy%3D%2218.8%22%20r%3D%220.32%22%20fill-opacity%3D%220.47%22%2F%3E%3Ccircle%20cx%3D%221.3%22%20cy%3D%2218.6%22%20r%3D%220.56%22%20fill-opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%224.7%22%20cy%3D%2219.2%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%228.2%22%20cy%3D%2219.7%22%20r%3D%220.59%22%20fill-opacity%3D%220.74%22%2F%3E%3Ccircle%20cx%3D%2210.6%22%20cy%3D%2219.7%22%20r%3D%220.36%22%20fill-opacity%3D%220.51%22%2F%3E%3Ccircle%20cx%3D%2212.0%22%20cy%3D%2219.2%22%20r%3D%220.25%22%20fill-opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%2213.4%22%20cy%3D%2218.7%22%20r%3D%220.35%22%20fill-opacity%3D%220.50%22%2F%3E%3Ccircle%20cx%3D%2215.7%22%20cy%3D%2218.6%22%20r%3D%220.55%22%20fill-opacity%3D%220.70%22%2F%3E%3Ccircle%20cx%3D%2218.8%22%20cy%3D%2219.0%22%20r%3D%220.68%22%20fill-opacity%3D%220.83%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%2219.5%22%20r%3D%220.68%22%20fill-opacity%3D%220.83%22%2F%3E%3Ccircle%20cx%3D%22-0.8%22%20cy%3D%2221.2%22%20r%3D%220.31%22%20fill-opacity%3D%220.46%22%2F%3E%3Ccircle%20cx%3D%221.3%22%20cy%3D%2221.0%22%20r%3D%220.55%22%20fill-opacity%3D%220.70%22%2F%3E%3Ccircle%20cx%3D%224.7%22%20cy%3D%2221.6%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%228.2%22%20cy%3D%2222.2%22%20r%3D%220.58%22%20fill-opacity%3D%220.73%22%2F%3E%3Ccircle%20cx%3D%2210.5%22%20cy%3D%2222.1%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%2211.8%22%20cy%3D%2221.5%22%20r%3D%220.25%22%20fill-opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%2213.3%22%20cy%3D%2221.0%22%20r%3D%220.40%22%20fill-opacity%3D%220.55%22%2F%3E%3Ccircle%20cx%3D%2215.9%22%20cy%3D%2221.1%22%20r%3D%220.62%22%20fill-opacity%3D%220.77%22%2F%3E%3Ccircle%20cx%3D%2219.3%22%20cy%3D%2221.7%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%2222.6%22%20cy%3D%2222.1%22%20r%3D%220.59%22%20fill-opacity%3D%220.74%22%2F%3E%3Ccircle%20cx%3D%22-0.8%22%20cy%3D%2223.5%22%20r%3D%220.32%22%20fill-opacity%3D%220.47%22%2F%3E%3Ccircle%20cx%3D%221.3%22%20cy%3D%2223.4%22%20r%3D%220.55%22%20fill-opacity%3D%220.70%22%2F%3E%3Ccircle%20cx%3D%224.7%22%20cy%3D%2223.9%22%20r%3D%220.70%22%20fill-opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%228.2%22%20cy%3D%2224.6%22%20r%3D%220.58%22%20fill-opacity%3D%220.73%22%2F%3E%3Ccircle%20cx%3D%2210.5%22%20cy%3D%2224.5%22%20r%3D%220.34%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%2211.7%22%20cy%3D%2223.9%22%20r%3D%220.26%22%20fill-opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%2213.3%22%20cy%3D%2223.4%22%20r%3D%220.43%22%20fill-opacity%3D%220.58%22%2F%3E%3Ccircle%20cx%3D%2216.1%22%20cy%3D%2223.6%22%20r%3D%220.65%22%20fill-opacity%3D%220.80%22%2F%3E%3Ccircle%20cx%3D%2219.6%22%20cy%3D%2224.2%22%20r%3D%220.68%22%20fill-opacity%3D%220.83%22%2F%3E%3Ccircle%20cx%3D%2222.7%22%20cy%3D%2224.6%22%20r%3D%220.51%22%20fill-opacity%3D%220.66%22%2F%3E%3Ccircle%20cx%3D%2224.8%22%20cy%3D%2224.4%22%20r%3D%220.32%22%20fill-opacity%3D%220.47%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E) center/cover no-repeat,#000"></button><button class="rd-swatch" role="option" aria-selected="false" data-bg="pink" aria-label="Pink ripples" style="background:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.8%22%3E%3Crect%20x%3D%228%22%20y%3D%229.5%22%20width%3D%228%22%20height%3D%225%22%20rx%3D%221.6%22%20stroke-opacity%3D%220.95%22%2F%3E%3Crect%20x%3D%225.4%22%20y%3D%226.9%22%20width%3D%2213.2%22%20height%3D%2210.2%22%20rx%3D%224.2%22%20stroke-opacity%3D%220.7%22%2F%3E%3Crect%20x%3D%222.8%22%20y%3D%224.3%22%20width%3D%2218.4%22%20height%3D%2215.4%22%20rx%3D%226.800000000000001%22%20stroke-opacity%3D%220.5%22%2F%3E%3Crect%20x%3D%220.20000000000000018%22%20y%3D%221.7000000000000002%22%20width%3D%2223.6%22%20height%3D%2220.6%22%20rx%3D%229.4%22%20stroke-opacity%3D%220.32%22%2F%3E%3Crect%20x%3D%22-2.4000000000000004%22%20y%3D%22-0.9000000000000004%22%20width%3D%2228.8%22%20height%3D%2225.8%22%20rx%3D%2212.0%22%20stroke-opacity%3D%220.2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E) center/cover no-repeat,#e4558b"></button><button class="rd-swatch" role="option" aria-selected="false" data-bg="contrast" aria-label="High contrast" style="background:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cdefs%3E%3CclipPath%20id%3D%22k%22%3E%3Crect%20width%3D%228.6%22%20height%3D%2210.6%22%2F%3E%3Crect%20x%3D%2215.4%22%20width%3D%228.6%22%20height%3D%2210.6%22%2F%3E%3Crect%20y%3D%2213.4%22%20width%3D%228.6%22%20height%3D%2210.6%22%2F%3E%3Crect%20x%3D%2215.4%22%20y%3D%2213.4%22%20width%3D%228.6%22%20height%3D%2210.6%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Crect%20x%3D%227%22%20y%3D%229%22%20width%3D%2210%22%20height%3D%226%22%20rx%3D%221.6%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%226%22%20width%3D%2216%22%20height%3D%2212%22%20rx%3D%224.6%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.7%22%20clip-path%3D%22url%28%23k%29%22%2F%3E%3C%2Fsvg%3E) center/cover no-repeat,#000"></button></div></div></div>
@@ -1680,7 +1764,7 @@ document.querySelectorAll('.chart.svelte-1m58wzk > .rd-legend').forEach(l => l.r
       
     </div>
     <div class="rd-export"><svg class="rd-export-ring" aria-hidden="true"><path/></svg><button class="rd-export-main" type="button" data-action="png"><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg><span data-export-label>Export image</span></button><button class="rd-export-more" type="button" aria-label="More export options" aria-haspopup="menu" aria-expanded="false" data-menu-toggle><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="rd-export-menu" role="menu" aria-label="Export" hidden><button role="menuitem" data-action="png"><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span class="rd-mi-label">Save PNG</span><span class="rd-kbd"><kbd>MOD</kbd><kbd>S</kbd></span></button><button role="menuitem" data-action="svg"><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span class="rd-mi-label">Save SVG</span><span class="rd-kbd"><kbd>MOD</kbd><kbd>⇧</kbd><kbd>S</kbd></span></button><button role="menuitem" data-action="copy"><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg><span class="rd-mi-label">Copy image</span><span class="rd-kbd"><kbd>MOD</kbd><kbd>C</kbd></span></button><button role="menuitem" data-action="url"><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="rd-mi-label">Copy URL</span><span class="rd-kbd"><kbd>MOD</kbd><kbd>⇧</kbd><kbd>C</kbd></span></button><div class="rd-mi-sep" role="separator"></div><div class="rd-mi-sub"><button role="menuitem" aria-haspopup="menu" aria-expanded="false" data-size-menu><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span class="rd-mi-label">Size</span><span class="rd-mi-value" data-scale-label>2x</span><svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><div class="rd-export-menu rd-export-sub" role="menu" aria-label="Export size" hidden><button role="menuitemradio" aria-checked="false" data-scale="1"><span class="rd-mi-label">1x</span><span class="rd-mi-value">Standard</span></button><button role="menuitemradio" aria-checked="true" data-scale="2"><span class="rd-mi-label">2x</span><span class="rd-mi-value">Retina</span></button><button role="menuitemradio" aria-checked="false" data-scale="4"><span class="rd-mi-label">4x</span><span class="rd-mi-value">Print</span></button></div></div></div><span class="rd-sr" aria-live="polite" data-live></span></div>
-  </footer>
+  </div>
 </dialog>
 <script id="redesign-snapshot">
 /* Snapshot: one scene description, two backends — Canvas 2D for preview / PNG / JPG
@@ -2091,15 +2175,6 @@ document.querySelectorAll('.chart.svelte-1m58wzk > .rd-legend').forEach(l => l.r
     } catch (err) { flash(action === 'copy' || action === 'url' ? 'Copy failed' : 'Export failed'); }
   }
   dlg.querySelector('.rd-export-main').addEventListener('click', () => run('png'));
-  // squircle shape for the split button (CSS corner-shape is not everywhere yet, so clip with the same path the card uses)
-  const exp = dlg.querySelector('.rd-export'), ring = exp.querySelector('.rd-export-ring path');
-  const shapeExport = () => {
-    const w = exp.offsetWidth, h = exp.offsetHeight; if (!w) return;
-    // clip each half with the shared outline (the menu lives inside .rd-export, so the wrapper itself is not clipped)
-    exp.querySelectorAll(':scope > button').forEach(b => { b.style.clipPath = `path('${smoothRect(-b.offsetLeft, 0, w, h, 12)}')`; });
-    ring.setAttribute('d', smoothRect(.5, .5, w - 1, h - 1, 11.5));
-  };
-  new ResizeObserver(shapeExport).observe(exp);
   // shortcuts while the modal is open: ⌘S, ⌘⇧S, ⌘C (unless text is selected), ⌘⇧C
   dlg.addEventListener('keydown', e => {
     if (!(isMac ? e.metaKey : e.ctrlKey) || e.altKey) return;
@@ -2277,18 +2352,17 @@ html[data-theme="dark"]{--popover-background:color-mix(in srgb,#fff 4%,var(--g-s
   /* Preset column. "Last" is said once, as a group label, so the list starts with what differs (7 days, 14 days…);
      each item keeps its full name in data-preset and aria-label, and the period button still says "Last 14 days". */
   const presetBox = pop.querySelector(':scope > .p-2');
-  const compareBtn = [...presetBox.querySelectorAll('.dropdown-item')].find(b => b.textContent.trim() === 'Compare');
   const item = (name, text = name) => `<button type="button" class="dropdown-item svelte-1tgpkal" data-preset="${name}"${text !== name ? ` aria-label="${name}"` : ''}>${text}</button>`;
   const last = n => item('Last ' + n, n);
   const divider = '<div class="my-2 border-b border-dashed svelte-1tgpkal"></div>';
-  presetBox.innerHTML = item('Today') + item('Yesterday') + divider
+  // Compare is a mode, not a period: a switch, on top, and it leaves the popover open
+  const cmpSwitch = '<button type="button" class="dropdown-item svelte-1tgpkal rd-cmp" role="switch" aria-checked="false" title="Compare with the previous period">Compare<span class="rd-cmp-sw" aria-hidden="true"></span></button>';
+  presetBox.innerHTML = cmpSwitch + divider + item('Today') + item('Yesterday') + divider
     + '<div class="rd-preset-label" aria-hidden="true">Last</div>'
     // minutes · hours · days · months: the same small gap between every group, a line only between sections
     // 28 days, not 30: four whole weeks, so the period it is compared with has the same weekdays
     + [['60 minutes'], ['24 hours', '48 hours', '72 hours'], ['7 days', '14 days', '28 days', '90 days', '180 days'], ['12 months']]
-        .map(g => g.map(last).join('')).join('<div class="rd-preset-gap"></div>')
-    + divider;
-  presetBox.append(compareBtn);
+        .map(g => g.map(last).join('')).join('<div class="rd-preset-gap"></div>');
   const presets = [...presetBox.querySelectorAll('[data-preset]')];
 
   const DAY = 864e5, TODAY = Date.UTC(2026, 10, 11);
@@ -2450,8 +2524,9 @@ html[data-theme="dark"]{--popover-background:color-mix(in srgb,#fff 4%,var(--g-s
   const matchPreset = (s, e) => DAY_PRESETS.find(n => { const r = presetRange(n); return r.s === s && r.e === e; }) || null;
 
   /* ---------- apply & trigger label ---------- */
+  let onApply = () => {};
   function apply(next) {
-    applied = next; anchor = hover = null; draft = null;
+    applied = next; onApply(); anchor = hover = null; draft = null;
     const sameYear = ymd(next.s)[0] === ymd(TODAY)[0] && ymd(next.e)[0] === ymd(TODAY)[0];
     const dates = next.s === next.e ? fmt(next.s, !sameYear) : `${fmt(next.s, !sameYear)}—${fmt(next.e, !sameYear)}`;
     if (next.preset) { labelEl.textContent = next.preset; rangeEl.textContent = dates; rangeBox.style.display = ''; }
@@ -2690,17 +2765,80 @@ html[data-theme="dark"]{--popover-background:color-mix(in srgb,#fff 4%,var(--g-s
   const opt = b => `<option value="${b.dataset.preset}">${b.dataset.preset}</option>`;
   mRow.innerHTML = `<span class="rd-msel-box"><select class="rd-msel" aria-label="Period"><option value="" disabled>Custom range</option>${presets.map(opt).join('')}</select>`
     + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>'
-    + '<button type="button" class="rd-mcompare">Compare</button>';
+    + cmpSwitch.replace('dropdown-item svelte-1tgpkal rd-cmp', 'rd-mcompare rd-cmp');
   pop.prepend(mRow);
-  const mSel = mRow.querySelector('.rd-msel'), mCmp = mRow.querySelector('.rd-mcompare');
+  const mSel = mRow.querySelector('.rd-msel');
   const syncSel = () => { mSel.value = applied.preset || ''; };
   mSel.addEventListener('change', () => { const b = presets.find(x => x.dataset.preset === mSel.value); if (b) b.click(); });
-  if (compareBtn) { mCmp.disabled = compareBtn.disabled; mCmp.addEventListener('click', () => compareBtn.click()); } else mCmp.remove();
   trigger.addEventListener('click', syncSel);   // runs after the open handler, so it reflects the applied period
   syncSel();
 
+  /* ---------- Compare ----------
+     On: the previous period of the same length is drawn on the chart in grey, and its dates stand next to the period. */
+  const vs = document.createElement('div'); vs.className = 'rd-chip rd-vs'; vs.hidden = true;
+  vs.innerHTML = '<i class="rd-vs-key" aria-hidden="true"></i><span class="rd-chip-text">vs <b></b></span><button type="button" class="rd-chip-x" aria-label="Turn off Compare" title="Turn off Compare"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
+  const chips = document.createElement('div'); chips.className = 'rd-chips';
+  const left = wrap.parentElement; left.append(chips);
+  // wide screens: next to the period; narrow ones: in the chip row under the toolbar
+  const slim = matchMedia('(max-width:900px)'), place = () => slim.matches ? chips.prepend(vs) : wrap.after(vs);
+  slim.addEventListener('change', place); place();
+  function syncVs() {
+    const len = applied.e - applied.s + DAY, s = applied.s - len, e = applied.e - len, y = ymd(s)[0] !== ymd(TODAY)[0];
+    const same = ymd(s)[1] === ymd(e)[1] && ymd(s)[0] === ymd(e)[0];
+    vs.querySelector('b').textContent = s === e ? fmt(s, y) : same ? ymd(s)[2] + '—' + fmt(e, y) : fmt(s, y && ymd(s)[0] !== ymd(e)[0]) + '—' + fmt(e, y);
+  }
+  const cmps = pop.querySelectorAll('.rd-cmp');
+  const setCompare = on => {
+    cmps.forEach(b => b.setAttribute('aria-checked', on));
+    document.documentElement.classList.toggle('rd-compare', on);
+    syncVs(); vs.hidden = !on;
+    document.dispatchEvent(new Event('rd-compare'));
+  };
+  cmps.forEach(b => b.addEventListener('click', () => setCompare(b.getAttribute('aria-checked') !== 'true')));
+  vs.querySelector('button').addEventListener('click', () => { setCompare(false); trigger.focus(); });
+  onApply = syncVs;
+
 })();
 </script>
+<style id="redesign-chips-style">
+/* The chips are the hover state of the period button, kept on: same pill, tint and text, same round cross as the custom range */
+/* Dec 23 — Compare as a switch, and the chips that say what narrows the page: the compared period and the page filter */
+.rd-cmp{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+.rd-cmp-sw{flex:none;position:relative;width:28px;height:16px;border-radius:999px;background:var(--g-text-2);transition:background-color .15s}
+.rd-cmp-sw::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}
+html[data-theme="dark"] .rd-cmp-sw{background:#70767e}
+.rd-cmp[aria-checked="true"] .rd-cmp-sw{background:#1677c4}
+.rd-cmp[aria-checked="true"] .rd-cmp-sw::after{transform:translateX(12px)}
+.rd-chips{display:contents}
+.rd-chip{display:inline-flex;align-items:center;min-width:0;height:32px;padding:0 4px 0 12px;border-radius:999px;background:var(--g-hover);color:var(--g-text);font:400 14px/20px "IBM Plex Sans",sans-serif;white-space:nowrap}
+.rd-chip[hidden]{display:none}
+.rd-chip-text{display:flex;min-width:0;gap:4px;color:var(--g-text)}
+.rd-chip b{display:flex;min-width:0;font-weight:400}
+.rd-chip .rd-slug{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rd-chip .rd-pre{flex:none}
+.rd-chip-x{flex:none;width:24px;height:24px;margin-left:4px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:none;color:var(--g-text-2);cursor:pointer;transition:background-color .15s,color .15s}
+.rd-chip-x:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.rd-vs{flex:none}
+.rd-vs-key{flex:none;width:12px;height:2px;margin-right:8px;background:var(--g-text-2)}
+.rd-page{max-width:280px}
+.rd-prev-line{fill:none;stroke:var(--g-text-2);stroke-width:1.5;stroke-linejoin:round}
+.rd-tip-prev{font:400 12px/16px "IBM Plex Sans",sans-serif;opacity:.8}
+.rd-tip-prev b{font:500 12px/16px "IBM Plex Mono",monospace}
+.toolbar-content.svelte-1r4158g,.toolbar-content.svelte-1r4158g>.left{min-width:0}
+.toolbar-content.svelte-1r4158g>.left>:not(.rd-chip){flex:none}
+@media (max-width:900px){
+  .toolbar-content.svelte-1r4158g{align-items:flex-start}
+  .toolbar-content.svelte-1r4158g>.left{flex:1;flex-wrap:wrap}
+  .rd-chips:has(>.rd-chip:not([hidden])){display:flex;gap:8px;flex:0 0 100%!important;min-width:0}
+  .rd-page{max-width:none}
+}
+@media (max-width:700px){.rd-chip-x{width:32px;height:32px;margin-right:-4px}}
+.chart-wrapper .rd-row--path.rd-out,.chart-wrapper .rd-foot>.rd-out{display:none}
+.rd-row--path:hover .rd-name{text-decoration:none!important}   /* no underline: a click filters, it does not leave the page */
+.rd-pathpop{cursor:pointer}
+.rd-pathpop:hover:not(:has(.rd-pathpop-btn:hover)) .rd-pathpop-filter{color:var(--g-text);background:var(--g-hover)}   /* the whole plate filters: its icon answers */
+@media (max-width:500px){.rd-mcompare.rd-cmp{gap:10px}}
+</style>
 <style id="redesign-globe-style">
 /* Dec 22 — Locations › Live (Globe on production): who is on the site right now.
    The globe is drawn on a canvas from the theme greys; visitors are DOM dots on top, so they can pulse and have tooltips
@@ -3146,4 +3284,112 @@ nav[aria-label="Footer"] li>a{display:block}
   all('.rd-notes-pill,#rd-notes').forEach(n => n.lang = 'uk');
 })();
 </script>
+<style id="redesign-seg-slide">
+/* Dec 23 — segmented controls: the active part is one thumb that slides, like the UTM pill, instead of a background that
+   jumps from button to button. Until the script has measured a group the buttons keep their own background. */
+.rd-thumbed:not(.rd-sizebar){position:relative}
+:is(#_ #_,.rd-thumbed>button){position:relative;z-index:1}
+:is(#_ #_ #_,.rd-thumbed>button){background:none!important;box-shadow:none!important}
+.rd-thumb{position:absolute;z-index:0;pointer-events:none;border-radius:var(--rd-c-in);corner-shape:superellipse(1.5);background:var(--rd-up);box-shadow:var(--rd-up-shadow);transition:left .18s cubic-bezier(.2,.8,.2,1),width .18s cubic-bezier(.2,.8,.2,1)}
+.rd-sizebar>.rd-thumb{background:var(--g-hover);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.rd-thumb{transition:none}}
+</style>
+<script id="redesign-seg-slide-js">
+(() => {
+  const ON = '.tab-link--active,.tab-button-active,[aria-checked="true"]';
+  // these two had no behaviour in the snapshot: only the choice moves, the content under them stays
+  [['.toolbar-content .tabs', 'tab-link', 'tab-link--active'], ['.chart-wrapper.svelte-gks89u div:has(>.tab-button)', 'tab-button', 'tab-button-active']].forEach(([q, item, on]) => {
+    const g = document.querySelector(q);
+    if (g) g.addEventListener('click', e => {
+      const b = e.target.closest('.' + item);
+      if (b) g.querySelectorAll('.' + item).forEach(x => x.classList.toggle(on, x === b));
+    });
+  });
+  document.querySelectorAll('.tabs.svelte-1ymebfv,.rd-seg,div:has(>.tab-button),.rd-sizebar').forEach(g => {
+    const t = document.createElement('span'); t.className = 'rd-thumb'; t.setAttribute('aria-hidden', 'true');
+    let last = null;
+    const place = slide => {
+      const b = g.querySelector(ON);
+      if (!b || !g.offsetWidth) return;   // hidden (closed dialog): measured when it opens
+      const G = g.getBoundingClientRect(), B = b.getBoundingClientRect();
+      let k = G.width / g.offsetWidth; if (Math.abs(k - 1) < .01) k = 1;   // the dialog scales while it opens
+      const px = v => (v / k).toFixed(2) + 'px';
+      if (!slide) t.style.transition = 'none';
+      t.style.left = px(B.left - G.left - g.clientLeft * k); t.style.width = px(B.width);
+      t.style.top = px(B.top - G.top - g.clientTop * k); t.style.height = px(B.height);
+      if (!t.isConnected) { g.append(t); g.classList.add('rd-thumbed'); }
+      if (!slide) { t.offsetWidth; t.style.transition = ''; }
+      last = b;
+    };
+    new MutationObserver(() => { if (g.querySelector(ON) !== last) place(true); })
+      .observe(g, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-checked'] });
+    const ro = new ResizeObserver(() => place(false));
+    ro.observe(g); [...g.children].forEach(c => ro.observe(c));
+  });
+})();
+</script>
+<style id="redesign-raised">
+/* Dec 23 — raised controls. One surface for every button and for the active part of every segmented control and tab bar:
+   a lit top edge, a dark rim, a short shadow. Tracks are the opposite, a shallow well the active part sits in.
+   Change the look here, in the tokens. (#_ matches nothing; it only lifts the specificity over the flat styles above.) */
+html[data-theme="light"]{--rd-up:#fff;--rd-up-hover:#f7f7f8;--rd-up-press:#ededef;
+  --rd-up-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(33,39,47,.04),0 0 0 1px rgba(33,39,47,.13),0 1px 3px rgba(33,39,47,.14);
+  --rd-press-shadow:inset 0 1px 2px rgba(33,39,47,.14),0 0 0 1px rgba(33,39,47,.15);
+  --rd-well:#e9eaec;--rd-well-shadow:inset 0 1px 2px rgba(33,39,47,.09)}
+html[data-theme="dark"]{--rd-up:#262729;--rd-up-hover:#2f3033;--rd-up-press:#1f2022;
+  --rd-up-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 0 0 1px rgba(255,255,255,.055),0 0 0 1px #000,0 2px 5px rgba(0,0,0,.5);
+  --rd-press-shadow:inset 0 1px 3px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.04),0 0 0 1px #000;
+  --rd-well:#0c0d0e;--rd-well-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.05)}
+:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.rd-chip,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-live-zoom,.rd-msel,.rd-mcompare){background-color:var(--rd-up)!important;border-width:0!important;box-shadow:var(--rd-up-shadow)!important;transition:background-color .15s,box-shadow .15s,color .15s}
+@media (hover:hover){:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-msel,.rd-mcompare):hover:not(:disabled){background-color:var(--rd-up-hover)!important}}
+:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-msel,.rd-mcompare):is(:active,[aria-expanded="true"]):not(:disabled){background-color:var(--rd-up-press)!important;box-shadow:var(--rd-press-shadow)!important}
+:is(#_,.tab-link--active,.tab-button-active,.rd-seg-btn[aria-checked="true"],.rd-utm-pill){background:var(--rd-up)!important;box-shadow:var(--rd-up-shadow)!important}
+:is(#_,.tabs.svelte-1ymebfv,.tabs.svelte-7k2iwx,.rd-seg,div:has(>.tab-button)){background:var(--rd-well)!important;box-shadow:var(--rd-well-shadow)!important}
+/* Share, Expand and the theme button stay flat: bare icons, a tint on hover */
+/* CORNERS. One curve for the whole page and four sizes; change them here.
+   --rd-c     a button, a segmented track, and everything that floats: menus, tooltips, the path plate
+   --rd-c-in  what sits inside a track, text fields, calendar days
+   --rd-c-x   small things inside those: menu items, rows, crosses
+   --rd-c-card  cards and dialogs
+   Only true circles stay circles: the avatar, switches, dots. Cards are square on phones, where they run edge to edge. */
+html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
+@media (max-width:700px){html{--rd-c:13px;--rd-c-in:11px}}
+/* smooth corners where the browser can (Chromium, recent Safari): the curve eases into the straight edge.
+   Halfway between a circle arc and a squircle; the radii are larger so the corner cuts as deep as the round one above. */
+@supports (corner-shape:superellipse(1.5)){
+  html{--rd-c:15px;--rd-c-in:12px;--rd-c-x:9px;--rd-c-card:22px}
+  @media (max-width:700px){html{--rd-c:17.5px;--rd-c-in:15px}}
+}
+:root{--rd-card-r:var(--rd-c-card)!important}
+.rd-cal{--rd-r:var(--rd-c-in)!important}
+:is(#_ #_,.dropdown-input.svelte-1tgpkal,.dropdown-btn,.filters-button,.rd-chip,.tabs.svelte-1ymebfv,.tabs.svelte-7k2iwx,.rd-seg,div:has(>.tab-button),.rd-live-zoom,.rd-cal-nav,.rd-cal-today,.rd-msel,.rd-mcompare,.debug-button,#rd-share-btn,.rd-zoom-btn,.rd-zoom-close,.rd-zoom-search,.rd-snap-close,.rd-notes-link,.rd-notes-close,.rd-notes-pill,.title.svelte-nf84np,#project-select,.header__link,.rd-sizebar,.rd-bgpick-trigger,.rd-daychip,.rd-skip){border-radius:var(--rd-c)!important;corner-shape:superellipse(1.5)}
+:is(#_ #_,.dropdown,.toolbar-content .relative>.absolute,.tooltip,.rd-export-menu,.rd-bgpick-pop,.rd-pathpop,.rd-tip,.rd-map-tip){border-radius:var(--rd-c)!important;corner-shape:superellipse(1.5)}
+[data-tip]::after{border-radius:var(--rd-c-in);corner-shape:superellipse(1.5)}
+:is(#_ #_,.tab-link,.tab-button,.tab.svelte-7k2iwx,.rd-seg-btn,.rd-utm-pill,.rd-live-zoom button,.rd-sizeopt,.rd-swatch,.rd-cal-input,.rd-cal-apply){border-radius:var(--rd-c-in)!important;corner-shape:superellipse(1.5)}
+.rd-cal-day,.rd-cal-cell{corner-shape:superellipse(1.5)}
+:is(#_ #_,.rd-chip-x,.rd-range-clear,.rd-pathpop-btn,.dropdown-item,.toolbar-content .relative>.absolute button,.rd-export-menu [role^="menuitem"],.rd-row:not(.rd-foot>.rd-row)){border-radius:var(--rd-c-x)!important;corner-shape:superellipse(1.5)}
+.rd-track{border-radius:0}
+.chart-wrapper,.wrapper.svelte-1m58wzk.svelte-1m58wzk,.header.svelte-1m58wzk.svelte-1m58wzk,dialog.rd-zoom.rd-zoom,.rd-notes{corner-shape:superellipse(1.5)}
+:is(#_,dialog.rd-zoom,.rd-notes){border-radius:var(--rd-c-card)!important}
+:is(#_ #_,.dropdown-btn.svelte-oobrgq){border-radius:999px!important;corner-shape:round}   /* the avatar stays a circle */
+:is(#_,.rd-seg:not(.rd-seg--icons)>.rd-seg-btn,.tab-link){padding-left:12px;padding-right:12px}
+.rd-cal-tools{gap:6px!important}
+/* a hairline between DEV and the theme button; it belongs to DEV, so on phones it goes away with it */
+.debug-button.svelte-oobrgq.svelte-oobrgq{position:relative;margin-right:9px}
+.debug-button.svelte-oobrgq.svelte-oobrgq::after{content:"";position:absolute;right:-11px;top:50%;width:1px;height:16px;margin-top:-8px;background:var(--g-line);pointer-events:none}
+:is(#_,.rd-export>button){clip-path:none!important}
+:is(#_,.rd-export-main){border-radius:var(--rd-c) 0 0 var(--rd-c)!important;corner-shape:superellipse(1.5)}
+:is(#_,.rd-export-more){border-radius:0 var(--rd-c) var(--rd-c) 0!important;corner-shape:superellipse(1.5)}
+.rd-export-ring{display:none}
+/* the period button no longer hangs outside the margin on phones: keep its popover centred on the screen */
+@media (max-width:500px){:is(#_,.dropdown.svelte-1tgpkal){left:-8px!important}}
+@media (max-width:700px){
+  /* Overview / Insights: a bar inside the margins, not a full-bleed band with square ends */
+  :is(#_,.toolbar-content>.tabs.svelte-1ymebfv){flex:0 0 100%!important;margin:0!important;height:44px!important;padding:3px!important}
+  :is(#_,.toolbar-content>.tabs.svelte-1ymebfv>.tab-link){height:38px}
+  /* the buttons have a body now, so the body, not the text, lines up with the screen margins */
+  :is(#_,.toolbar-content>.left>.dropdown-wrapper){margin-left:0!important}
+  :is(#_,.toolbar-content>.left>.relative){margin-right:-8px!important}
+}
+</style>
 </body></html>
