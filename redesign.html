@@ -1541,8 +1541,8 @@ html[data-theme="dark"] .rd-plot:before{background:color-mix(in srgb,var(--g-tex
 /* Dec 12 — long page paths in Most viewed pages.
    The folders ("/blog/2026/11/") are quiet and give way first, cut with an ellipsis; the last segment — the page
    itself — keeps the primary colour and is never cut unless it alone is wider than the cell (then its middle is).
-   Hovering a row (or tapping it on a phone) shows the whole path over the row, with Filter, Open and Copy.
-   Dec 23: a click on the path filters by the page, as on production; Open is only the ↗ icon. */
+   Hovering a row (or tapping it on a phone) shows the whole path over the row, with Copy and Filter, as on production.
+   A click anywhere else on the plate filters by the page too. */
 .rd-row--path .rd-name{display:flex;min-width:0}
 .rd-pre{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--g-text)}   /* the whole path in one colour (Dec 12) */
 .rd-slug{flex:none;white-space:nowrap;color:var(--g-text)}
@@ -1582,7 +1582,6 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   const SITE = 'https://news.poliakov.co';
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const svg = d => `<svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const I_OPEN = svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>');
   const I_COPY = svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>');
   const I_OK = svg('<path d="M20 6 9 17l-5-5"/>');
   const I_FILTER = svg('<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>'), I_X = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
@@ -1621,10 +1620,10 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   // the full path over the row
   const pop = document.createElement('div');
   pop.className = 'rd-pathpop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Page actions');
-  pop.innerHTML = `<span class="rd-pathpop-text"></span><button type="button" class="rd-pathpop-btn rd-pathpop-filter"></button><a class="rd-pathpop-btn" target="_blank" rel="noopener" aria-label="Open page" title="Open page">${I_OPEN}</a><button type="button" class="rd-pathpop-btn" aria-label="Copy link" title="Copy link">${I_COPY}</button>`;
+  pop.innerHTML = `<span class="rd-pathpop-text"></span><button type="button" class="rd-pathpop-btn rd-pathpop-copy" aria-label="Copy link" title="Copy link">${I_COPY}</button><button type="button" class="rd-pathpop-btn rd-pathpop-filter"></button>`;
   card.append(pop);
-  const text = pop.querySelector('.rd-pathpop-text'), open = pop.querySelector('a'), copy = pop.querySelector('button:last-child'), filt = pop.querySelector('.rd-pathpop-filter');
-  let row = null, hideT, page = null;
+  const text = pop.querySelector('.rd-pathpop-text'), copy = pop.querySelector('.rd-pathpop-copy'), filt = pop.querySelector('.rd-pathpop-filter');
+  let row = null, hideT, page = null, link = '';
 
   /* the page filter: the list keeps the chosen page, a chip in the toolbar names it and removes it */
   const rows = [...card.querySelectorAll('.rd-row--path')], foot = card.querySelector('.rd-foot');
@@ -1664,7 +1663,7 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
     row = r;
     const path = r.querySelector('.rd-name').dataset.path, [pre, slug] = split(path);
     text.innerHTML = (pre ? `<span class="rd-pre">${esc(pre)}</span>` : '') + `<span class="rd-slug">${esc(slug)}</span>`;
-    open.href = SITE + path;
+    link = SITE + path;
     const on = page === path; filt.innerHTML = on ? I_X : I_FILTER;
     filt.title = on ? 'Remove filter' : 'Filter by this page'; filt.setAttribute('aria-label', filt.title);
     if (r.nextElementSibling !== pop) r.after(pop);   // right after its row, so Tab goes from the row to the actions
@@ -1736,8 +1735,8 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   pop.addEventListener('mouseleave', () => { if (!touch.matches) later(); });
   document.addEventListener('pointerdown', e => { if (row && !pop.contains(e.target) && !row.contains(e.target)) leave(e.target); });
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(open.href); copy.innerHTML = I_OK; copy.classList.add('rd-done'); }
-    catch (e) { prompt('Link:', open.href); }
+    try { await navigator.clipboard.writeText(link); copy.innerHTML = I_OK; copy.classList.add('rd-done'); }
+    catch (e) { prompt('Link:', link); }
   });
   let t, lastW = innerWidth; addEventListener('resize', () => {
     if (innerWidth === lastW) return;   // Safari's address bar changes the height on scroll
