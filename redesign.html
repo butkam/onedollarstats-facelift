@@ -3445,9 +3445,12 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 .data-card-active .rd-kspark :is(path:not(.rd-ks-prev),circle){stroke:var(--chart-default)}
 .data-card-active .rd-kspark path:not(.rd-ks-prev){stroke-width:1.5}
 /* the account button: three menu lines look out from behind the avatar */
-:is(#_ #_,.dropdown-btn.svelte-oobrgq){padding-left:13px;isolation:isolate}
+:is(#_ #_,.dropdown-btn.svelte-oobrgq){padding-left:9px;isolation:isolate}
 :is(#_ #_,.dropdown-btn.svelte-oobrgq)::before{content:"";position:absolute;inset:-6px}   /* 44px to tap */
-:is(#_ #_,.dropdown-btn .rd-burger){display:block;position:absolute;left:0;top:50%;z-index:-1;width:24px;height:32px;margin-top:-16px;fill:none;stroke:var(--g-text-2);stroke-width:1.25;stroke-linecap:round}
+:is(#_ #_,.dropdown-btn .rd-burger){display:block;position:absolute;left:0;top:50%;z-index:-1;width:24px;height:32px;margin-top:-16px;fill:none;stroke:var(--g-text-2);stroke-width:1.25;stroke-linecap:round;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover){:is(#_ #_,.dropdown-btn:hover .rd-burger){transform:translateX(-5px)}}   /* they slide out a little further */
+:is(#_ #_,.dropdown-btn[aria-expanded="true"] .rd-burger){transform:translateX(-5px)}
+@media (prefers-reduced-motion:reduce){:is(#_ #_,.dropdown-btn .rd-burger){transition:none}}
 .dropdown-btn>.avatar{box-shadow:0 0 0 2.5px var(--g-page)}   /* a gap of the page's colour, so the lines pass behind it */
 /* the two modes from the header, inside the account menu: phones only (below) */
 .rd-acc-modes{display:none}
