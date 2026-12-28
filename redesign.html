@@ -1503,8 +1503,8 @@ html[data-theme="dark"] .rd-plot:before{background:color-mix(in srgb,var(--g-tex
       out.textContent = amount + (pp ? ' pp' : '%');
       d.classList.toggle('rd-good', diff !== 0 && up !== lowerIsBetter);
       d.setAttribute('aria-label', (up ? 'up ' : 'down ') + amount + (pp ? ' percentage points' : '%') + ' versus previous 14 days');
-      // no word: the dotted key is the mark this period has in the sparkline; the tile's tooltip says it in full
-      p.innerHTML = '<i class="rd-was-key" aria-hidden="true"></i><span class="rd-sr">previous 14 days: </span><b>' + was + '</b>';
+      // just the number, in grey; the tile's tooltip says what it is
+      p.innerHTML = '<span class="rd-sr">previous 14 days: </span><b>' + was + '</b>';
       card.dataset.tip = 'Previous 14 days, 15–28 Oct: ' + was;
       d.removeAttribute('title');
     }
@@ -3405,7 +3405,6 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 :is(#_,.data-card.svelte-1m58wzk .card-value){margin:0!important;line-height:22px!important}
 :is(#_,.data-card.svelte-1m58wzk .rd-delta){justify-self:end}
 :is(#_,.data-card .rd-delta.rd-none){display:none!important}
-.rd-was-key{display:inline-block;width:13px;height:1.5px;margin-right:5px;vertical-align:middle;position:relative;top:-1px;background:repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 3.8px)}
 :is(#_,.rd-was) b{color:var(--g-text-2)}   /* the number now is the bold one above */
 :is(#_,.data-card-active.svelte-1m58wzk.svelte-1m58wzk){pointer-events:auto;cursor:default;background:none!important}   /* its tooltip needs hover too */
 /* the strip no longer clips, or it would cut the tooltips; the corner tiles are rounded themselves instead */
