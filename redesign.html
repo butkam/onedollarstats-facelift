@@ -933,7 +933,7 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
 <script id="redesign-toolbar">
 (() => {
   const bar = document.querySelector('.toolbar'); if (!bar) return;
-  const sync = () => bar.classList.toggle('rd-stuck', bar.getBoundingClientRect().top <= 0);
+  const sync = () => bar.classList.toggle('rd-stuck', bar.getBoundingClientRect().top <= (parseFloat(getComputedStyle(bar).top) || 0));
   addEventListener('scroll', sync, { passive: true, capture: true });
   sync();
 })();
@@ -1162,7 +1162,7 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
     const max = Math.max(...rows.map(r => Math.max(r.t, r.u)));
     ev.querySelector('.rd-head').outerHTML = `<div class="rd-head rd-dots"><span>Event</span><span class="rd-vals"><span class="rd-share rd-col-cr">CR</span><span class="rd-val">Unique</span><span class="rd-val">Total</span><span class="rd-share rd-pv">Per visitor</span></span>${key('Unique visitors', 'Total events')}</div>`;
     ev.querySelector('.bar-chart').innerHTML = rows.map(r =>
-      `<div class="rd-row rd-dots"><span class="rd-name">${esc(r.name)}</span><span class="rd-vals"><span class="rd-share rd-col-cr">${r.cr.replace(/(\.\d)\d%$/, '$1%')}</span><span class="rd-val">${nf.format(r.u)}</span><span class="rd-val">${nf.format(r.t)}</span><span class="rd-share rd-pv">${x(r.t / r.u)}</span></span>${plot(r.u, r.t, max)}</div>`).join('');
+      `<div class="rd-row rd-dots"><span class="rd-name">${esc(r.name).replace(/_/g, '_<wbr>')}</span><span class="rd-vals"><span class="rd-share rd-col-cr">${r.cr.replace(/(\.\d)\d%$/, '$1%')}</span><span class="rd-val">${nf.format(r.u)}</span><span class="rd-val">${nf.format(r.t)}</span><span class="rd-share rd-pv">${x(r.t / r.u)}</span></span>${plot(r.u, r.t, max)}</div>`).join('');
   }
 
   // 6. UTM: Source › Medium › Campaign path, any set of levels picked by the control, same dot plot
@@ -1196,7 +1196,9 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
       Object.assign(pill.style, span(lo, hi));
       pill.firstChild.hidden = !(lo > 0 || hi > lo); pill.lastChild.hidden = !(hi < WITH_DATA - 1 || hi > lo);
     };
-    new ResizeObserver(() => { pill.style.transition = 'none'; place(); pill.offsetWidth; pill.style.transition = ''; }).observe(tabs);
+    // the tabs are watched too: when the web font arrives they change width while the track does not
+    const ro = new ResizeObserver(() => { pill.style.transition = 'none'; place(); pill.offsetWidth; pill.style.transition = ''; });
+    [tabs, ...tabs.querySelectorAll('.tab')].forEach(n => ro.observe(n));
     const render = () => {
       const lv = LEVELS.map((_, i) => i).filter(i => on.has(i));
       const groups = Object.values(base.reduce((m, r) => {
@@ -3341,9 +3343,9 @@ html[data-theme="dark"]{--rd-up:#262729;--rd-up-hover:#2f3033;--rd-up-press:#1f2
   --rd-up-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 0 0 1px rgba(255,255,255,.055),0 0 0 1px #000,0 2px 5px rgba(0,0,0,.5);
   --rd-press-shadow:inset 0 1px 3px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.04),0 0 0 1px #000;
   --rd-well:#0c0d0e;--rd-well-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.05)}
-:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.rd-chip,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-live-zoom,.rd-msel,.rd-mcompare){background-color:var(--rd-up)!important;border-width:0!important;box-shadow:var(--rd-up-shadow)!important;transition:background-color .15s,box-shadow .15s,color .15s}
-@media (hover:hover){:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-msel,.rd-mcompare):hover:not(:disabled){background-color:var(--rd-up-hover)!important}}
-:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-msel,.rd-mcompare):is(:active,[aria-expanded="true"]):not(:disabled){background-color:var(--rd-up-press)!important;box-shadow:var(--rd-press-shadow)!important}
+:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.rd-chip,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-live-zoom,.rd-msel){background-color:var(--rd-up)!important;border-width:0!important;box-shadow:var(--rd-up-shadow)!important;transition:background-color .15s,box-shadow .15s,color .15s}
+@media (hover:hover){:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-msel):hover:not(:disabled){background-color:var(--rd-up-hover)!important}}
+:is(#_,.dropdown-btn.svelte-1tgpkal,.filters-button,.dropdown-btn.svelte-1oeoeu7,.rd-cal-nav,.rd-cal-today,.rd-msel):is(:active,[aria-expanded="true"]):not(:disabled){background-color:var(--rd-up-press)!important;box-shadow:var(--rd-press-shadow)!important}
 :is(#_,.tab-link--active,.tab-button-active,.rd-seg-btn[aria-checked="true"],.rd-utm-pill){background:var(--rd-up)!important;box-shadow:var(--rd-up-shadow)!important}
 :is(#_,.tabs.svelte-1ymebfv,.tabs.svelte-7k2iwx,.rd-seg,div:has(>.tab-button)){background:var(--rd-well)!important;box-shadow:var(--rd-well-shadow)!important}
 /* Share, Expand and the theme button stay flat: bare icons, a tint on hover */
@@ -3391,6 +3393,48 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   /* the buttons have a body now, so the body, not the text, lines up with the screen margins */
   :is(#_,.toolbar-content>.left>.dropdown-wrapper){margin-left:0!important}
   :is(#_,.toolbar-content>.left>.relative){margin-right:-8px!important}
+}
+</style>
+<style id="redesign-mobile">
+/* Dec 28 — phones. One left edge for everything, a thinner sticky bar, card headers that hold on 320px, rows sized for the thumb. */
+/* Compare in the phone period menu is a label with a switch, not a button: the switch already shows it can be tapped */
+:is(#_,.rd-mcompare){height:44px;padding:0 4px 0 8px;border:0;background:none;box-shadow:none}
+@media (max-width:640px){
+  /* only the period row sticks; Overview / Insights (44px + 12px gap) scrolls away under it */
+  :is(#_,.toolbar.svelte-1r4158g){top:-56px}
+  /* KPI: the fifth tile is one line; its value starts where the second column starts, the change sits on the right edge */
+  :is(#_,.header.svelte-1m58wzk.svelte-1m58wzk){margin-bottom:0!important}
+  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left;column-gap:8px}
+  :is(#_,.data-card.svelte-1m58wzk:last-child .data-card-title){flex:0 1 calc(50% + 8px)}
+  :is(#_,.data-card.svelte-1m58wzk:last-child .card-value){flex:none;margin:0 auto 0 0!important}
+  :is(#_,.data-card.svelte-1m58wzk:last-child .rd-delta){flex:none}
+  :is(#_,.data-card.svelte-1m58wzk:last-child .rd-was){flex:none}
+  :is(#_,.chart.svelte-1m58wzk>.absolute>.toggle-chart-btn){margin-right:-8px}   /* the icon, not its box, ends on the margin */
+  /* cards: text on the same 16px margin as the header, buttons and KPI; the hover plate and the rules hang 8px outside it */
+  :is(#_,.chart-wrapper){padding:16px 8px!important}
+  :is(#_,.chart-wrapper) .rd-zoom-btn{margin-right:0}
+  :is(#_,.chart-wrapper .rd-dots .rd-vals){padding-right:8px!important}
+  :is(#_,.chart-wrapper .rd-utm-tabs){margin:0 8px;max-width:calc(100% - 16px)}
+  /* list rows: 36px each and no dead gaps between them */
+  :is(#_,.chart-wrapper .bar-chart .rd-row--link:not(.rd-dots)){height:36px}
+  :is(#_,.chart-wrapper .bar-chart:has(>.rd-row--link:not(.rd-dots))){gap:0!important}
+  /* long event and campaign names wrap to two lines: cut, the ones that differ only at the end look the same */
+  :is(#_,.chart-wrapper .rd-row.rd-dots .rd-name){height:auto;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  :is(#_,.chart-wrapper .rd-row.rd-dots) .rd-path>span{white-space:normal}
+  /* small targets keep their look and get a bigger hit area: the project menu (44px) and the footer links (24px) */
+  .dropdown-btn.svelte-1oeoeu7,.rd-footer :is(a,button){position:relative}
+  .dropdown-btn.svelte-1oeoeu7::before{content:"";position:absolute;inset:-8px}
+  .rd-footer :is(a,button)::before{content:"";position:absolute;inset:-4px -8px}
+}
+/* narrow phones: a card's title and Expand share the first line, everything else goes under them */
+@media (max-width:374px){
+  :is(#_,.chart-wrapper>div:has(>.rd-card-tools)) .rd-card-tools{display:contents}
+  :is(#_,.chart-wrapper>div:has(>.rd-zoom-btn),.chart-wrapper>div:has(>.rd-card-tools)) .rd-zoom-btn{order:1;margin-left:auto}
+  :is(#_,.chart-wrapper>div:has(.rd-card-tools)) div:has(>.tab-button){order:2;flex:0 0 calc(100% - 16px);margin:0 8px}
+  :is(#_,.chart-wrapper>div:has(.rd-card-tools)) div:has(>.tab-button)>.tab-button{flex:1;justify-content:center}
+  :is(#_,.chart-wrapper) .rd-dotkey--head{order:2;flex:0 0 calc(100% - 16px);margin:0 8px;padding-left:0;border-left:0;justify-content:flex-start}
+  :is(#_,.chart-wrapper) .rd-utm-tabs{order:3}
+  :is(#_ #_,.rd-utm-tabs .tab.svelte-7k2iwx){font-size:13px!important;padding:0 6px!important}
 }
 </style>
 </body></html>
