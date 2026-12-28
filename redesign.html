@@ -3444,8 +3444,11 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 .rd-kspark circle{fill:var(--g-surface);stroke:var(--g-text-2);stroke-width:1.25}
 .data-card-active .rd-kspark :is(path:not(.rd-ks-prev),circle){stroke:var(--chart-default)}
 .data-card-active .rd-kspark path:not(.rd-ks-prev){stroke-width:1.5}
-/* the account button on phones: three menu lines look out from behind the avatar */
-.rd-burger{display:none}
+/* the account button: three menu lines look out from behind the avatar */
+:is(#_ #_,.dropdown-btn.svelte-oobrgq){padding-left:13px;isolation:isolate}
+:is(#_ #_,.dropdown-btn.svelte-oobrgq)::before{content:"";position:absolute;inset:-6px}   /* 44px to tap */
+:is(#_ #_,.dropdown-btn .rd-burger){display:block;position:absolute;left:0;top:50%;z-index:-1;width:24px;height:32px;margin-top:-16px;fill:none;stroke:var(--g-text);stroke-width:1.75;stroke-linecap:round}
+.dropdown-btn>.avatar{box-shadow:0 0 0 2.5px var(--g-page)}   /* a gap of the page's colour, so the lines pass behind it */
 /* the two modes from the header, inside the account menu: phones only (below) */
 .rd-acc-modes{display:none}
 /* UTM on wide screens: a path too long for one line makes its row taller; the numbers and the plot stay on the first line */
@@ -3465,10 +3468,6 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
      the numbers are not the real ones then, and a tap turns it off */
   :is(#_,.user-wrap.svelte-oobrgq)>.dropdown-wrapper.svelte-13hd6m8,:is(#_ #_ #_,.debug-button[aria-checked="false"]){display:none!important}
   :is(#_ #_,.rd-acc-modes){display:block}
-  :is(#_ #_,.dropdown-btn.svelte-oobrgq){padding-left:13px;isolation:isolate}
-  :is(#_ #_,.dropdown-btn.svelte-oobrgq)::before{content:"";position:absolute;inset:-6px}   /* 44px to tap */
-  :is(#_ #_,.dropdown-btn .rd-burger){display:block;position:absolute;left:0;top:50%;z-index:-1;width:24px;height:32px;margin-top:-16px;fill:none;stroke:var(--g-text);stroke-width:1.75;stroke-linecap:round}
-  .dropdown-btn>.avatar{box-shadow:0 0 0 2.5px var(--g-page)}   /* a gap of the page's colour, so the lines pass behind it */
   :is(#_ #_,.rd-acc-modes)>.dropdown-item{width:100%}
   .rd-acc-modes .rd-cmp-sw{margin-left:auto}
   :is(#_ #_,.user-wrap .dropdown.svelte-oobrgq){width:240px}
