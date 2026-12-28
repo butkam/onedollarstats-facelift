@@ -3385,7 +3385,7 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 .rd-export-ring{display:none}
 /* the period button no longer hangs outside the margin on phones: keep its popover centred on the screen */
 @media (max-width:500px){:is(#_,.dropdown.svelte-1tgpkal){left:-8px!important}}
-@media (max-width:700px){
+@media (max-width:640px){   /* the same width at which the toolbar breaks into two rows */
   /* Overview / Insights: a bar inside the margins, not a full-bleed band with square ends */
   :is(#_,.toolbar-content>.tabs.svelte-1ymebfv){flex:0 0 100%!important;margin:0!important;height:44px!important;padding:3px!important}
   :is(#_,.toolbar-content>.tabs.svelte-1ymebfv>.tab-link){height:38px}
@@ -3396,9 +3396,25 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 </style>
 <style id="redesign-mobile">
 /* Dec 28 — phones. One left edge for everything, a thinner sticky bar, card headers that hold on 320px, rows sized for the thumb. */
-/* sparklines in the KPI tiles, phones only for now. The same marks as the main chart: a line, a dashed last step (today is
+/* KPI tiles, on every screen. Four corners: name and trend on top, number under the name, what it was and the change on the
+   last line. Names have no capitals: "Visit Duration" has to leave room for the sparkline on a 320px screen. */
+:is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"t s" "v s" "p d"!important;column-gap:6px!important;padding:12px 20px!important}
+:is(#_,.data-card.svelte-1m58wzk .data-card-title){text-transform:none;letter-spacing:0;line-height:16px}
+:is(#_,.data-card.svelte-1m58wzk .card-value){margin:0!important;line-height:22px!important}
+:is(#_,.data-card.svelte-1m58wzk .rd-delta){justify-self:end}
+:is(#_,.data-card .rd-delta.rd-none){display:none!important}
+@media (min-width:641px){:is(#_,.data-card) .rd-none+.rd-was{grid-column:1/-1}}
+.rd-kspark{display:block;grid-area:s;align-self:center;width:72px;height:30px;overflow:visible}
+/* five tiles in a row on a tablet: the name takes the whole first line, the sparkline stands next to the number */
+@media (min-width:641px) and (max-width:1071px){
+  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){grid-template-areas:"t t" "v s" "p d"!important;column-gap:4px!important;padding:10px 12px!important}
+  .rd-kspark{width:44px;height:20px}
+}
+@media (min-width:641px) and (max-width:767px){:is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){padding:10px!important}}
+@media (max-width:640px){.rd-kspark{width:64px}}
+@media (max-width:359px){.rd-kspark{width:48px}}
+/* the sparklines have the same marks as the main chart: a line, a dashed last step (today is
    not over), a hollow dot, a dotted line for the previous period's average. Blue is only for the tile that is on the chart. */
-.rd-kspark{display:none}
 .rd-kspark path{fill:none;stroke:var(--g-text-2);stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
 .rd-kspark .rd-ks-now{stroke-dasharray:2 2.5}
 .rd-kspark .rd-ks-prev{stroke-width:1;stroke-dasharray:1 3;opacity:.7}
@@ -3425,17 +3441,10 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   :is(#_,.user-wrap.svelte-oobrgq)>.dropdown-wrapper:last-child{margin-left:4px}
   /* optical alignment: the raised pill, not the track, sits on the 16px margin, so the track hangs out by its own 3px padding */
   :is(#_ #_,.toolbar-content>.tabs.svelte-1ymebfv){flex:0 0 calc(100% + 6px)!important;margin:0 -3px!important}
-  /* KPI tiles, four corners: name and trend on top, number under the name, what it was and the change on the last line.
-     Names lose the capitals here: "Visit Duration" has to leave room for the sparkline on a 320px screen. */
   :is(#_,.header.svelte-1m58wzk.svelte-1m58wzk){margin-bottom:0!important}
-  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"t s" "v s" "p d"!important;column-gap:6px!important;padding:8px 16px!important}
-  :is(#_,.data-card.svelte-1m58wzk .data-card-title){text-transform:none;letter-spacing:0;line-height:16px}
-  :is(#_,.data-card.svelte-1m58wzk .card-value){margin:0!important;line-height:22px!important}
-  :is(#_,.data-card.svelte-1m58wzk .rd-delta){justify-self:end}
-  .rd-kspark{display:block;grid-area:s;align-self:center;width:48px;height:30px;overflow:visible}
-  /* the fifth tile has the whole row, so it takes one line */
+  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){padding:8px 16px!important}
+  /* KPI: the fifth tile has the whole row, so it takes one line */
   :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){grid-template-columns:auto auto auto minmax(0,1fr) auto!important;grid-template-areas:"t v d p s"!important;column-gap:8px!important;align-items:center!important;padding:6px 16px!important}
-  :is(#_,.data-card .rd-delta.rd-none){display:none!important}
   :is(#_,.chart.svelte-1m58wzk>.absolute>.toggle-chart-btn){margin-right:-8px}   /* the icon, not its box, ends on the margin */
   /* cards: text on the same 16px margin as the header, buttons and KPI; the hover plate and the rules hang 8px outside it */
   :is(#_,.chart-wrapper){padding:16px 8px!important}
@@ -3453,7 +3462,6 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   .dropdown-btn.svelte-1oeoeu7::before{content:"";position:absolute;inset:-8px}
   .rd-footer :is(a,button)::before{content:"";position:absolute;inset:-4px -8px}
 }
-@media (min-width:360px) and (max-width:640px){.rd-kspark{width:64px}}
 /* narrow phones: a card's title and Expand share the first line, everything else goes under them */
 @media (max-width:374px){
   :is(#_,.chart-wrapper>div:has(>.rd-card-tools)) .rd-card-tools{display:contents}
@@ -3488,7 +3496,7 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
     // sums are compared as a daily average, duration and bounce rate as they are
     const was = card.querySelector('.rd-was b'), prev = was ? num(was.textContent) / (i < 3 ? vals.length : 1) : null;
     const draw = () => {
-      const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;   // hidden on wide screens
+      const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
       const all = prev == null ? vals : [...vals, prev], lo = Math.min(...all), hi = Math.max(...all), r = 2, n = vals.length;
       const X = k => (1 + k * (W - r - 1.6) / (n - 1)).toFixed(1), Y = v => (H - 3 - (v - lo) / (hi - lo || 1) * (H - 6)).toFixed(1);
       const pts = vals.map((v, k) => X(k) + ',' + Y(v));
