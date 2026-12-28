@@ -3851,8 +3851,8 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
 /* Hold Shift: a key appears next to every control that has a shortcut. Shift + key presses that control.
    Period shortcuts work with the menu closed too; Shift+P opens it, and the keys inside are visible while Shift is held. */
 (() => {
-  const PRESETS = { 'Today': 'T', 'Yesterday': 'Y', 'Last 60 minutes': 'H', 'Last 24 hours': 'D', 'Last 48 hours': 'E', 'Last 72 hours': 'F',
-    'Last 7 days': 'W', 'Last 14 days': 'B', 'Last 28 days': 'M', 'Last 90 days': 'Q', 'Last 180 days': 'S', 'Last 12 months': 'A' };
+  const PRESETS = { 'Today': 'T', 'Yesterday': 'Y', 'Last 60 minutes': 'H', 'Last 24 hours': 'D',   // 48 and 72 hours have none: no letter says them, and they are rarely needed
+    'Last 7 days': 'W', 'Last 14 days': 'F', 'Last 28 days': 'M', 'Last 90 days': 'Q', 'Last 180 days': 'S', 'Last 12 months': 'A' };
   const root = document.documentElement, map = {};
   const add = (el, key, host = el, run = () => el.click()) => {
     if (!el) return;
