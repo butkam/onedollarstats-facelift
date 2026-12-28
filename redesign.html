@@ -3402,6 +3402,8 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 @media (max-width:640px){
   /* only the period row sticks; Overview / Insights (44px + 12px gap) scrolls away under it */
   :is(#_,.toolbar.svelte-1r4158g){top:-56px}
+  /* optical alignment: the raised pill, not the track, sits on the 16px margin, so the track hangs out by its own 3px padding */
+  :is(#_ #_,.toolbar-content>.tabs.svelte-1ymebfv){flex:0 0 calc(100% + 6px)!important;margin:0 -3px!important}
   /* KPI: the fifth tile is one line; its value starts where the second column starts, the change sits on the right edge */
   :is(#_,.header.svelte-1m58wzk.svelte-1m58wzk){margin-bottom:0!important}
   :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left;column-gap:8px}
