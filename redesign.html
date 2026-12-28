@@ -2791,7 +2791,7 @@ html[data-theme="dark"]{--popover-background:color-mix(in srgb,#fff 4%,var(--g-s
   /* ---------- Compare ----------
      On: the previous period of the same length is drawn on the chart in grey, and its dates stand next to the period. */
   const vs = document.createElement('div'); vs.className = 'rd-chip rd-vs'; vs.hidden = true;
-  vs.innerHTML = '<i class="rd-vs-key" aria-hidden="true"></i><span class="rd-chip-text">vs <b></b></span><button type="button" class="rd-chip-x" aria-label="Turn off Compare" title="Turn off Compare"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
+  vs.innerHTML = '<span class="rd-chip-text">vs <b></b></span><button type="button" class="rd-chip-x" aria-label="Turn off Compare" title="Turn off Compare"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
   const chips = document.createElement('div'); chips.className = 'rd-chips';
   const left = wrap.parentElement; left.append(chips);
   // wide screens: next to the period; narrow ones: in the chip row under the toolbar
@@ -2834,7 +2834,6 @@ html[data-theme="dark"] .rd-cmp-sw{background:#70767e}
 .rd-chip-x{flex:none;width:24px;height:24px;margin-left:4px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:none;color:var(--g-text-2);cursor:pointer;transition:background-color .15s,color .15s}
 .rd-chip-x:hover{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
 .rd-vs{flex:none}
-.rd-vs-key{flex:none;width:12px;height:2px;margin-right:8px;background:var(--g-text-2)}
 .rd-page{max-width:280px}
 .rd-prev-line{fill:none;stroke:var(--g-text-2);stroke-width:1.5;stroke-linejoin:round}
 .rd-tip-prev{font:400 12px/16px "IBM Plex Sans",sans-serif;opacity:.8}
