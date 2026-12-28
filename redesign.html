@@ -3414,7 +3414,7 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   :is(#_,.data-card.svelte-1m58wzk:last-child){border-top-right-radius:calc(var(--rd-card-r) - 1px);corner-shape:superellipse(1.5)}
 }
 :is(#_,.data-card)[data-tip]::after{top:calc(100% - 4px);left:12px;right:auto}
-@media (min-width:641px){:is(#_,.data-card) .rd-none+.rd-was{grid-column:1/-1}}
+:is(#_,.data-card) .rd-none+.rd-was{grid-column:1/-1}
 .rd-kspark{display:block;grid-area:s;align-self:center;width:72px;height:30px;overflow:visible}
 /* five tiles in a row on a tablet: the name takes the whole first line, the sparkline stands next to the number */
 @media (min-width:641px) and (max-width:1071px){
@@ -3458,8 +3458,8 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){padding:8px 16px!important}
   /* KPI: the second column's tooltip opens to the left, so it stays on the screen */
   :is(#_,.data-card:nth-child(2n))[data-tip]::after{left:auto;right:12px}
-  /* the fifth tile has the whole row, so it takes one line */
-  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){grid-template-columns:auto auto auto minmax(0,1fr) auto!important;grid-template-areas:"t v d p s"!important;column-gap:8px!important;align-items:center!important;padding:6px 16px!important}
+  /* the fifth tile is the same size as the others */
+  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){grid-column:auto!important;border-right:1px solid var(--card-border)!important}
   /* chart: time zone, chart type and Share are set once and rarely, so they wait in a menu. The caption keeps the time zone
      in sight, since it changes what a day means. */
   :is(#_,.chart.svelte-1m58wzk.svelte-1m58wzk){margin-top:8px!important}
