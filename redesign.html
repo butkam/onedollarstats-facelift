@@ -1170,14 +1170,17 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
       const c = r.querySelector('.rd-name').textContent.trim(), v = [...r.querySelectorAll('.rd-val')].map(e => num(e.textContent));
       return { path: [...src(c), c], u: v[0], t: v[1] };
     });
-    const LEVELS = ['Source', 'Medium', 'Campaign', 'Content', 'Term'], WITH_DATA = 3;
+    // redesign.html?utm=all fills Content and Term with made-up values, to see how five levels look
+    const ALL = new URLSearchParams(location.search).get('utm') === 'all';
+    if (ALL) base.forEach((r, i) => r.path.push(['header-button', 'footer-link', 'image-top', 'cta-read-more', 'header-button', 'footer-link'][i % 6], ['weekly', 'privacy-first analytics', 'weekly', 'web analytics without cookies', 'weekly', 'analytics'][i % 6]));
+    const LEVELS = ['Source', 'Medium', 'Campaign', 'Content', 'Term'], WITH_DATA = ALL ? 5 : 3;
     const tabs = utm.querySelector('.tabs');
     tabs.classList.add('rd-utm-tabs');
     tabs.innerHTML = LEVELS.map((l, i) => `<button class="tab svelte-7k2iwx" data-level="${i}"${i >= WITH_DATA ? ' disabled title="No data for this period"' : ''}>${l}</button>`).join('');
     const head = utm.querySelector('.rd-head'), list = utm.querySelector('.bar-chart');
     // Dec 22 — a click selects that one level; press and drag across the tabs selects everything between the two.
     // Keyboard: Enter or Space selects one, Shift + arrows stretch the range.
-    const on = new Set([2]);   // starts on Campaign, as in production
+    const on = new Set(ALL ? [0, 1, 2, 3, 4] : [2]);   // starts on Campaign, as in production
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Show by');
     // the white pill is one element of its own, so it can slide and stretch; a grip on each edge that can move
     const pill = el('<span class="rd-utm-pill" aria-hidden="true"><i class="rd-utm-grip" data-edge="lo"></i><i class="rd-utm-grip" data-edge="hi"></i></span>');
@@ -1205,7 +1208,7 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
       head.className = 'rd-head rd-dots';
       head.innerHTML = `<span>${lv.map(i => LEVELS[i]).join(' › ')}</span><span class="rd-vals"><span class="rd-val">Unique</span><span class="rd-val">Total</span><span class="rd-share rd-pv">Per visitor</span></span>${key('Visitors', 'Visits')}`;
       list.innerHTML = groups.map(g =>
-        `<button type="button" class="rd-row rd-row--link rd-dots"><span class="rd-name rd-path">${g.path.map(v => '<span>' + esc(v) + '</span>').join('<b>›</b><wbr>')}</span><span class="rd-vals"><span class="rd-val">${nf.format(g.u)}</span><span class="rd-val">${nf.format(g.t)}</span><span class="rd-share rd-pv">${x(g.t / g.u)}</span></span>${plot(g.u, g.t, max)}</button>`).join('');
+        `<button type="button" class="rd-row rd-row--link rd-dots"><span class="rd-name rd-path">${g.path.map((v, i) => '<span>' + esc(v) + (i < g.path.length - 1 ? '<b>›</b>' : '') + '</span>').join('<wbr>')}</span><span class="rd-vals"><span class="rd-val">${nf.format(g.u)}</span><span class="rd-val">${nf.format(g.t)}</span><span class="rd-share rd-pv">${x(g.t / g.u)}</span></span>${plot(g.u, g.t, max)}</button>`).join('');
       tabs.querySelectorAll('.tab').forEach(b => {
         const i = +b.dataset.level, sel = on.has(i);
         b.classList.toggle('tab--active', sel); b.classList.toggle('rd-first', sel && !on.has(i - 1)); b.classList.toggle('rd-last', sel && !on.has(i + 1));
@@ -1213,7 +1216,7 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
       });
       place();
     };
-    let from = 2, to = 2, drag = false, edge = null, moved = false, hint = null;
+    let from = ALL ? 0 : 2, to = ALL ? 4 : 2, drag = false, edge = null, moved = false, hint = null;
     const pick = (a, b) => {
       if (a === from && b === to) return;
       from = a; to = b;
@@ -3443,6 +3446,12 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 .data-card-active .rd-kspark path:not(.rd-ks-prev){stroke-width:1.5}
 /* the two modes from the header, inside the account menu: phones only (below) */
 .rd-acc-modes{display:none}
+/* UTM on wide screens: a path too long for one line makes its row taller; the numbers and the plot stay on the first line */
+@media (min-width:641px){
+  :is(#_,.rd-row.rd-dots:has(>.rd-path)){height:auto;min-height:30px;padding:5px 0;align-items:start}
+  :is(#_,.rd-row.rd-dots:has(>.rd-path))>.rd-path{line-height:20px}
+  :is(#_,.rd-row.rd-dots:has(>.rd-path))>:is(.rd-vals,.rd-plot){align-self:start;height:20px}
+}
 /* chart options: a row of controls on wide screens, one menu behind "..." on phones (below) */
 .rd-chartbar,.rd-opt-l{display:none}
 /* Compare in the phone period menu is a label with a switch, not a button: the switch already shows it can be tapped */
@@ -3503,9 +3512,18 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   /* list rows: 36px each and no dead gaps between them */
   :is(#_,.chart-wrapper .bar-chart .rd-row--link:not(.rd-dots)){height:36px}
   :is(#_,.chart-wrapper .bar-chart:has(>.rd-row--link:not(.rd-dots))){gap:0!important}
-  /* long event and campaign names wrap to two lines: cut, the ones that differ only at the end look the same */
-  :is(#_,.chart-wrapper .rd-row.rd-dots .rd-name){height:auto;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-  :is(#_,.chart-wrapper .rd-row.rd-dots) .rd-path>span{white-space:normal}
+  /* events and UTM: the numbers stand on the name's first line, and from the second line on the name has the whole width.
+     An empty float in the name keeps the numbers' place, so all five UTM levels fit without being cut */
+  :is(#_ #_,:is(.chart-wrapper,.rd-zoom) :is(.rd-row,.rd-head).rd-dots){position:relative;display:block;height:auto}
+  :is(#_ #_,.rd-zoom .rd-head.rd-dots){position:sticky}
+  :is(#_ #_,:is(.chart-wrapper,.rd-zoom) .rd-dots>:is(.rd-name,span:first-child)){display:block;height:auto;padding:0 8px;overflow:visible;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:none;line-height:20px}
+  :is(.chart-wrapper,.rd-zoom) .rd-dots>:is(.rd-name,span:first-child)::before{content:"";float:right;width:188px;height:20px}
+  :is(#_ #_,:is(.chart-wrapper,.rd-zoom) .rd-dots>.rd-vals){position:absolute;top:0;right:0;height:20px;padding-right:8px!important}
+  :is(#_ #_,:is(.chart-wrapper,.rd-zoom) .rd-row.rd-dots>.rd-vals){top:5px}
+  :is(#_ #_,.rd-zoom .rd-head.rd-dots>.rd-vals){top:4px}
+  :is(#_ #_,:is(.chart-wrapper,.rd-zoom) .rd-row.rd-dots>.rd-plot){display:block;margin-top:2px}
+  .rd-path>span{display:inline-block;max-width:100%}   /* a level goes to the next line whole; only one longer than a line is broken */
+  :is(#_,.rd-path>span){white-space:normal}
   /* small targets keep their look and get a bigger hit area: the footer links (24px) */
   .rd-footer :is(a,button){position:relative}
   .rd-footer :is(a,button)::before{content:"";position:absolute;inset:-4px -8px}
