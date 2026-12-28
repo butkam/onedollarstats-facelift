@@ -1584,7 +1584,8 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   const svg = d => `<svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const I_COPY = svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>');
   const I_OK = svg('<path d="M20 6 9 17l-5-5"/>');
-  const I_FILTER = svg('<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>'), I_X = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
+  const I_FILTER = svg('<path d="M13.354 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14v6a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341l1.218-1.348"/><path d="M16 6h6"/><path d="M19 3v6"/>');
+  const I_X = svg('<path d="M12.531 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14v6a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341l.427-.473"/><path d="m16.5 3.5 5 5"/><path d="m21.5 3.5-5 5"/>');
   const split = p => { const i = p.lastIndexOf('/', p.length - 2); return i <= 0 ? ['', p] : [p.slice(0, i + 1), p.slice(i + 1)]; };
 
   // name cell: quiet folders that shrink first, then the page; if the page alone is too wide, cut its middle
@@ -1620,10 +1621,10 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   // the full path over the row
   const pop = document.createElement('div');
   pop.className = 'rd-pathpop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Page actions');
-  pop.innerHTML = `<span class="rd-pathpop-text"></span><button type="button" class="rd-pathpop-btn rd-pathpop-copy" aria-label="Copy link" title="Copy link">${I_COPY}</button><button type="button" class="rd-pathpop-btn rd-pathpop-filter"></button>`;
+  pop.innerHTML = `<span class="rd-pathpop-text"></span><button type="button" class="rd-pathpop-btn rd-pathpop-copy" aria-label="Copy path" title="Copy path">${I_COPY}</button><button type="button" class="rd-pathpop-btn rd-pathpop-filter"></button>`;
   card.append(pop);
   const text = pop.querySelector('.rd-pathpop-text'), copy = pop.querySelector('.rd-pathpop-copy'), filt = pop.querySelector('.rd-pathpop-filter');
-  let row = null, hideT, page = null, link = '';
+  let row = null, hideT, page = null, full = '', muted = null;
 
   /* the page filter: the list keeps the chosen page, a chip in the toolbar names it and removes it */
   const rows = [...card.querySelectorAll('.rd-row--path')], foot = card.querySelector('.rd-foot');
@@ -1663,9 +1664,9 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
     row = r;
     const path = r.querySelector('.rd-name').dataset.path, [pre, slug] = split(path);
     text.innerHTML = (pre ? `<span class="rd-pre">${esc(pre)}</span>` : '') + `<span class="rd-slug">${esc(slug)}</span>`;
-    link = SITE + path;
+    full = path;
     const on = page === path; filt.innerHTML = on ? I_X : I_FILTER;
-    filt.title = on ? 'Remove filter' : 'Filter by this page'; filt.setAttribute('aria-label', filt.title);
+    filt.title = on ? 'Remove filter' : 'Add to filters'; filt.setAttribute('aria-label', filt.title);
     if (r.nextElementSibling !== pop) r.after(pop);   // right after its row, so Tab goes from the row to the actions
     copy.innerHTML = I_COPY; copy.classList.remove('rd-done');
     const cr = card.getBoundingClientRect(), rr = r.getBoundingClientRect();
@@ -1699,8 +1700,8 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   const later = () => { clearTimeout(hideT); hideT = setTimeout(hide, 120); };
   const touch = matchMedia('(hover: none)');
   card.querySelectorAll('.rd-row--path').forEach(r => {
-    r.addEventListener('mouseenter', () => { if (!touch.matches) show(r); });   // the same overlay for every row, cut or not
-    r.addEventListener('mouseleave', () => { if (!touch.matches) later(); });
+    r.addEventListener('mouseenter', () => { if (!touch.matches && muted !== r) show(r); });   // the same overlay for every row, cut or not
+    r.addEventListener('mouseleave', () => { muted = null; if (!touch.matches) later(); });
     // mouse and Enter filter at once (⌘/Ctrl opens the page); a tap first shows the whole path with its actions
     r.addEventListener('click', e => {
       const path = r.querySelector('.rd-name').dataset.path;
@@ -1734,9 +1735,10 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   pop.addEventListener('mouseenter', () => clearTimeout(hideT));
   pop.addEventListener('mouseleave', () => { if (!touch.matches) later(); });
   document.addEventListener('pointerdown', e => { if (row && !pop.contains(e.target) && !row.contains(e.target)) leave(e.target); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && row) { const r = row, back = pop.contains(document.activeElement); if (back) r.focus({ preventScroll: true }); hide(); muted = r; } });   // the pointer may still be over the row: it stays closed until it leaves
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(link); copy.innerHTML = I_OK; copy.classList.add('rd-done'); }
-    catch (e) { prompt('Link:', link); }
+    try { await navigator.clipboard.writeText(full); copy.innerHTML = I_OK; copy.classList.add('rd-done'); }
+    catch (e) { prompt('Path:', full); }
   });
   let t, lastW = innerWidth; addEventListener('resize', () => {
     if (innerWidth === lastW) return;   // Safari's address bar changes the height on scroll
