@@ -471,12 +471,11 @@ svg.chart-svg{touch-action:pan-y}
   .debug-banner-container.svelte-nz75eg{overflow:hidden;max-width:100vw}            /* dev banner art is 1323px wide */
   .dropdown.hidden-dropdown,.dropdown.dropdown--hidden{display:none!important}         /* closed menus/calendar kept their box off-screen */
   .analytics-wrapper{overflow-x:clip}
-  /* header: chevron-only back link, project name truncates, DEV toggle hidden (a localhost tool) */
+  /* header: chevron-only back link, project name truncates; DEV shrinks to a chip (see redesign-mobile) */
   .header.svelte-nf84np{padding:0 16px!important;gap:8px}
   .header.svelte-nf84np>div:not(.user-wrap){min-width:0;flex:1 1 auto}
   .title.svelte-nf84np{font-size:0!important;gap:0;padding:0 8px;margin-left:-8px;width:32px;justify-content:center}
   #project-select.svelte-nf84np{flex:0 1 auto;min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden}
-  .debug-button.svelte-oobrgq.svelte-oobrgq{display:none!important}
   .user-wrap.svelte-oobrgq{gap:4px!important;flex:none}
   /* toolbar: Overview/Insights becomes a full-width row on top; period shows only the preset name */
   .toolbar-content.svelte-1r4158g{margin:0 16px!important;flex-wrap:wrap;gap:12px 8px} /* 12px: tabs ↔ period row = period row ↔ cards */
@@ -3377,7 +3376,7 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 :is(#_ #_,.dropdown-btn.svelte-oobrgq){border-radius:999px!important;corner-shape:round}   /* the avatar stays a circle */
 :is(#_,.rd-seg:not(.rd-seg--icons)>.rd-seg-btn,.tab-link){padding-left:12px;padding-right:12px}
 .rd-cal-tools{gap:6px!important}
-/* a hairline between DEV and the theme button; it belongs to DEV, so on phones it goes away with it */
+/* a hairline between DEV and the theme button; on phones DEV is a chip with its own outline and needs none */
 .debug-button.svelte-oobrgq.svelte-oobrgq{position:relative;margin-right:9px}
 .debug-button.svelte-oobrgq.svelte-oobrgq::after{content:"";position:absolute;right:-11px;top:50%;width:1px;height:16px;margin-top:-8px;background:var(--g-line);pointer-events:none}
 :is(#_,.rd-export>button){clip-path:none!important}
@@ -3402,6 +3401,19 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 @media (max-width:640px){
   /* only the period row sticks; Overview / Insights (44px + 12px gap) scrolls away under it */
   :is(#_,.toolbar.svelte-1r4158g){top:-56px}
+  /* DEV: no room for a label and a switch next to the project name, so the label itself is the switch: outlined off, filled on */
+  :is(#_ #_,.debug-button.svelte-oobrgq){flex:none;height:28px;padding:0 7px!important;margin:0;box-shadow:inset 0 0 0 1px var(--g-line);border-radius:var(--rd-c-x)!important;corner-shape:superellipse(1.5)}
+  :is(#_,.debug-button) :is(.switch,.tooltip){display:none}
+  :is(#_ #_,.debug-button.svelte-oobrgq)::after{display:none}
+  :is(#_ #_,.debug-button.svelte-oobrgq)::before{content:"";position:absolute;inset:-8px -4px}
+  :is(#_ #_,.debug-button.svelte-oobrgq[aria-checked="true"]){background:var(--debug-main-color)!important;color:#fff!important;box-shadow:none}
+  /* the "/" goes and the gaps tighten to give that width back to the name */
+  .header.svelte-nf84np .rd-sep{display:none}
+  :is(#_,#project-select.svelte-nf84np){margin-left:-8px!important;padding-left:8px!important;padding-right:24px!important;background-position:right 4px center!important}
+  :is(#_,.header.svelte-nf84np){gap:4px}
+  .header.svelte-nf84np>div:not(.user-wrap){gap:4px}
+  :is(#_,.user-wrap.svelte-oobrgq)>.dropdown-wrapper{margin-left:0}
+  :is(#_,.user-wrap.svelte-oobrgq)>.dropdown-wrapper:last-child{margin-left:4px}
   /* optical alignment: the raised pill, not the track, sits on the 16px margin, so the track hangs out by its own 3px padding */
   :is(#_ #_,.toolbar-content>.tabs.svelte-1ymebfv){flex:0 0 calc(100% + 6px)!important;margin:0 -3px!important}
   /* KPI: the fifth tile is one line; its value starts where the second column starts, the change sits on the right edge */
@@ -3439,4 +3451,16 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   :is(#_ #_,.rd-utm-tabs .tab.svelte-7k2iwx){font-size:13px!important;padding:0 6px!important}
 }
 </style>
+<script id="redesign-dev-toggle">
+// the DEV switch had no behaviour in the snapshot: only its state changes, the numbers stay
+(() => {
+  const b = document.querySelector('.debug-button'); if (!b) return;
+  b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', on);
+    b.querySelector('.switch').classList.toggle('switch-active', on);
+    b.querySelector('.switch-circle').classList.toggle('switch-circle-active', on);
+  });
+})();
+</script>
 </body></html>
