@@ -1503,9 +1503,11 @@ html[data-theme="dark"] .rd-plot:before{background:color-mix(in srgb,var(--g-tex
       out.textContent = amount + (pp ? ' pp' : '%');
       d.classList.toggle('rd-good', diff !== 0 && up !== lowerIsBetter);
       d.setAttribute('aria-label', (up ? 'up ' : 'down ') + amount + (pp ? ' percentage points' : '%') + ' versus previous 14 days');
-      p.innerHTML = 'was <b>' + was + '</b>';
+      // no word: the dotted key is the mark this period has in the sparkline; the tile's tooltip says it in full
+      p.innerHTML = '<i class="rd-was-key" aria-hidden="true"></i><span class="rd-sr">previous 14 days: </span><b>' + was + '</b>';
+      card.dataset.tip = 'Previous 14 days, 15–28 Oct: ' + was;
+      d.removeAttribute('title');
     }
-    p.title = d.title;
     card.append(p);
   });
 })();
@@ -3403,6 +3405,16 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 :is(#_,.data-card.svelte-1m58wzk .card-value){margin:0!important;line-height:22px!important}
 :is(#_,.data-card.svelte-1m58wzk .rd-delta){justify-self:end}
 :is(#_,.data-card .rd-delta.rd-none){display:none!important}
+.rd-was-key{display:inline-block;width:13px;height:1.5px;margin-right:5px;vertical-align:middle;position:relative;top:-1px;background:repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 3.8px)}
+:is(#_,.rd-was) b{color:var(--g-text-2)}   /* the number now is the bold one above */
+:is(#_,.data-card-active.svelte-1m58wzk.svelte-1m58wzk){pointer-events:auto;cursor:default;background:none!important}   /* its tooltip needs hover too */
+/* the strip no longer clips, or it would cut the tooltips; the corner tiles are rounded themselves instead */
+:is(#_,.header.svelte-1m58wzk.svelte-1m58wzk){overflow:visible}
+@media (min-width:701px){
+  :is(#_,.data-card.svelte-1m58wzk:first-child){border-top-left-radius:calc(var(--rd-card-r) - 1px);corner-shape:superellipse(1.5)}
+  :is(#_,.data-card.svelte-1m58wzk:last-child){border-top-right-radius:calc(var(--rd-card-r) - 1px);corner-shape:superellipse(1.5)}
+}
+:is(#_,.data-card)[data-tip]::after{top:calc(100% - 4px);left:12px;right:auto}
 @media (min-width:641px){:is(#_,.data-card) .rd-none+.rd-was{grid-column:1/-1}}
 .rd-kspark{display:block;grid-area:s;align-self:center;width:72px;height:30px;overflow:visible}
 /* five tiles in a row on a tablet: the name takes the whole first line, the sparkline stands next to the number */
@@ -3443,7 +3455,9 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   :is(#_ #_,.toolbar-content>.tabs.svelte-1ymebfv){flex:0 0 calc(100% + 6px)!important;margin:0 -3px!important}
   :is(#_,.header.svelte-1m58wzk.svelte-1m58wzk){margin-bottom:0!important}
   :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){padding:8px 16px!important}
-  /* KPI: the fifth tile has the whole row, so it takes one line */
+  /* KPI: the second column's tooltip opens to the left, so it stays on the screen */
+  :is(#_,.data-card:nth-child(2n))[data-tip]::after{left:auto;right:12px}
+  /* the fifth tile has the whole row, so it takes one line */
   :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){grid-template-columns:auto auto auto minmax(0,1fr) auto!important;grid-template-areas:"t v d p s"!important;column-gap:8px!important;align-items:center!important;padding:6px 16px!important}
   :is(#_,.chart.svelte-1m58wzk>.absolute>.toggle-chart-btn){margin-right:-8px}   /* the icon, not its box, ends on the margin */
   /* cards: text on the same 16px margin as the header, buttons and KPI; the hover plate and the rules hang 8px outside it */
