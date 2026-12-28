@@ -3396,6 +3396,15 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 </style>
 <style id="redesign-mobile">
 /* Dec 28 — phones. One left edge for everything, a thinner sticky bar, card headers that hold on 320px, rows sized for the thumb. */
+/* sparklines in the KPI tiles, phones only for now. The same marks as the main chart: a line, a dashed last step (today is
+   not over), a hollow dot, a dotted line for the previous period's average. Blue is only for the tile that is on the chart. */
+.rd-kspark{display:none}
+.rd-kspark path{fill:none;stroke:var(--g-text-2);stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
+.rd-kspark .rd-ks-now{stroke-dasharray:2 2.5}
+.rd-kspark .rd-ks-prev{stroke-width:1;stroke-dasharray:1 3;opacity:.7}
+.rd-kspark circle{fill:var(--g-surface);stroke:var(--g-text-2);stroke-width:1.25}
+.data-card-active .rd-kspark :is(path:not(.rd-ks-prev),circle){stroke:var(--chart-default)}
+.data-card-active .rd-kspark path:not(.rd-ks-prev){stroke-width:1.5}
 /* Compare in the phone period menu is a label with a switch, not a button: the switch already shows it can be tapped */
 :is(#_,.rd-mcompare){height:44px;padding:0 4px 0 8px;border:0;background:none;box-shadow:none}
 @media (max-width:640px){
@@ -3416,13 +3425,17 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   :is(#_,.user-wrap.svelte-oobrgq)>.dropdown-wrapper:last-child{margin-left:4px}
   /* optical alignment: the raised pill, not the track, sits on the 16px margin, so the track hangs out by its own 3px padding */
   :is(#_ #_,.toolbar-content>.tabs.svelte-1ymebfv){flex:0 0 calc(100% + 6px)!important;margin:0 -3px!important}
-  /* KPI: the fifth tile is one line; its value starts where the second column starts, the change sits on the right edge */
+  /* KPI tiles, four corners: name and trend on top, number under the name, what it was and the change on the last line.
+     Names lose the capitals here: "Visit Duration" has to leave room for the sparkline on a 320px screen. */
   :is(#_,.header.svelte-1m58wzk.svelte-1m58wzk){margin-bottom:0!important}
-  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left;column-gap:8px}
-  :is(#_,.data-card.svelte-1m58wzk:last-child .data-card-title){flex:0 1 calc(50% + 8px)}
-  :is(#_,.data-card.svelte-1m58wzk:last-child .card-value){flex:none;margin:0 auto 0 0!important}
-  :is(#_,.data-card.svelte-1m58wzk:last-child .rd-delta){flex:none}
-  :is(#_,.data-card.svelte-1m58wzk:last-child .rd-was){flex:none}
+  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk){grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"t s" "v s" "p d"!important;column-gap:6px!important;padding:8px 16px!important}
+  :is(#_,.data-card.svelte-1m58wzk .data-card-title){text-transform:none;letter-spacing:0;line-height:16px}
+  :is(#_,.data-card.svelte-1m58wzk .card-value){margin:0!important;line-height:22px!important}
+  :is(#_,.data-card.svelte-1m58wzk .rd-delta){justify-self:end}
+  .rd-kspark{display:block;grid-area:s;align-self:center;width:48px;height:30px;overflow:visible}
+  /* the fifth tile has the whole row, so it takes one line */
+  :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk:last-child){grid-template-columns:auto auto auto minmax(0,1fr) auto!important;grid-template-areas:"t v d p s"!important;column-gap:8px!important;align-items:center!important;padding:6px 16px!important}
+  :is(#_,.data-card .rd-delta.rd-none){display:none!important}
   :is(#_,.chart.svelte-1m58wzk>.absolute>.toggle-chart-btn){margin-right:-8px}   /* the icon, not its box, ends on the margin */
   /* cards: text on the same 16px margin as the header, buttons and KPI; the hover plate and the rules hang 8px outside it */
   :is(#_,.chart-wrapper){padding:16px 8px!important}
@@ -3440,6 +3453,7 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   .dropdown-btn.svelte-1oeoeu7::before{content:"";position:absolute;inset:-8px}
   .rd-footer :is(a,button)::before{content:"";position:absolute;inset:-4px -8px}
 }
+@media (min-width:360px) and (max-width:640px){.rd-kspark{width:64px}}
 /* narrow phones: a card's title and Expand share the first line, everything else goes under them */
 @media (max-width:374px){
   :is(#_,.chart-wrapper>div:has(>.rd-card-tools)) .rd-card-tools{display:contents}
@@ -3451,6 +3465,42 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
   :is(#_ #_,.rd-utm-tabs .tab.svelte-7k2iwx){font-size:13px!important;padding:0 6px!important}
 }
 </style>
+<script id="redesign-kpi-spark">
+// A sparkline for each KPI tile, one point a day, 29 Oct – 11 Nov.
+// Only Page Views is real. The snapshot has no daily values for the other four: they are made up, but add up to the number in
+// the tile (Visits 567, Visitors 371) or average to it, weighted by visits (Visit Duration 182 s, Bounce Rate 24%).
+(() => {
+  const DAYS = [
+    window.rdChart ? window.rdChart.vals : [],
+    [24, 47, 54, 48, 33, 38, 44, 49, 42, 34, 40, 51, 47, 16],
+    [14, 24, 32, 29, 22, 23, 26, 31, 30, 25, 28, 38, 36, 13],
+    [149, 247, 230, 195, 127, 161, 220, 174, 149, 157, 170, 165, 183, 141],
+    [31, 18, 19, 23, 34, 27, 20, 24, 29, 28, 23, 24, 22, 27]
+  ];
+  const num = s => { const m = /(\d+)m/.exec(s), x = /(\d+)s/.exec(s); return m || x ? (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0) : parseFloat(s.replace(/,/g, '')); };
+  const text = (v, i) => i === 3 ? Math.floor(v / 60) + 'm ' + v % 60 + 's' : i === 4 ? v + '%' : String(v);
+  document.querySelectorAll('.data-card.svelte-1m58wzk').forEach((card, i) => {
+    const vals = DAYS[i]; if (!vals || !vals.length) return;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rd-kspark'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'By day: lowest ' + text(Math.min(...vals), i) + ', highest ' + text(Math.max(...vals), i));
+    card.append(svg);
+    // sums are compared as a daily average, duration and bounce rate as they are
+    const was = card.querySelector('.rd-was b'), prev = was ? num(was.textContent) / (i < 3 ? vals.length : 1) : null;
+    const draw = () => {
+      const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;   // hidden on wide screens
+      const all = prev == null ? vals : [...vals, prev], lo = Math.min(...all), hi = Math.max(...all), r = 2, n = vals.length;
+      const X = k => (1 + k * (W - r - 1.6) / (n - 1)).toFixed(1), Y = v => (H - 3 - (v - lo) / (hi - lo || 1) * (H - 6)).toFixed(1);
+      const pts = vals.map((v, k) => X(k) + ',' + Y(v));
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.innerHTML = (prev == null ? '' : `<path class="rd-ks-prev" d="M1,${Y(prev)}H${W - 1}"/>`) +
+        `<path d="M${pts.slice(0, -1).join('L')}"/><path class="rd-ks-now" d="M${pts.slice(-2).join('L')}"/>` +
+        `<circle cx="${X(n - 1)}" cy="${Y(vals[n - 1])}" r="${r}"/>`;
+    };
+    new ResizeObserver(draw).observe(svg);
+  });
+})();
+</script>
 <script id="redesign-dev-toggle">
 // the DEV switch had no behaviour in the snapshot: only its state changes, the numbers stay
 (() => {
