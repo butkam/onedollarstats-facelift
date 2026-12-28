@@ -1632,6 +1632,7 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   const show = r => {
     clearTimeout(hideT);
     if (row === r && pop.classList.contains('rd-open')) return;
+    if (row) row.style.marginBottom = '';
     row = r;
     const path = r.querySelector('.rd-name').dataset.path, [pre, slug] = split(path);
     text.innerHTML = (pre ? `<span class="rd-pre">${esc(pre)}</span>` : '') + `<span class="rd-slug">${esc(slug)}</span>`;
@@ -1658,6 +1659,8 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
     pop.style.left = x + 'px'; pop.style.top = (y + (nr.top + nr.height / 2) - (f2.top + f2.height / 2)) + 'px';
     const f3 = box(text);   // the width change may rewrap the text: settle the line once more
     pop.style.top = (parseFloat(pop.style.top) + (nr.top + nr.height / 2) - (f3.top + f3.height / 2)) + 'px';
+    // touch: a path on two lines moves the rows below down instead of covering half of the next one
+    if (touch.matches) r.style.marginBottom = Math.max(0, pop.getBoundingClientRect().bottom - r.getBoundingClientRect().bottom) + 'px';
     // a separator line the plate touches (column headers above, Other below) steps aside while the plate is up
     const pb = pop.getBoundingClientRect();
     card.querySelectorAll('.rd-head, .rd-foot > .rd-row').forEach(l => {
@@ -1665,7 +1668,7 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
       l.classList.toggle('rd-line-off', y >= pb.top - 2 && y <= pb.bottom + 2);
     });
   };
-  const hide = () => { pop.classList.remove('rd-open'); row = null; if (pop.parentElement !== card) card.append(pop); card.querySelectorAll('.rd-line-off').forEach(l => l.classList.remove('rd-line-off')); };
+  const hide = () => { pop.classList.remove('rd-open'); if (row) row.style.marginBottom = ''; row = null; if (pop.parentElement !== card) card.append(pop); card.querySelectorAll('.rd-line-off').forEach(l => l.classList.remove('rd-line-off')); };
   const later = () => { clearTimeout(hideT); hideT = setTimeout(hide, 120); };
   const touch = matchMedia('(hover: none)');
   card.querySelectorAll('.rd-row--path').forEach(r => {
@@ -1680,7 +1683,13 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
     });
     r.addEventListener('focus', () => { if (r.matches(':focus-visible')) show(r); });
   });
-  card.addEventListener('focusout', e => { if (row && e.relatedTarget && e.relatedTarget !== row && !pop.contains(e.relatedTarget)) hide(); });
+  // touch: closing moves the rows up, so wait for the tap to land first; a tap on another row moves the plate there itself
+  const leave = to => {
+    if (!touch.matches) return hide();
+    const was = row;
+    if (!to.closest('.rd-row--path')) setTimeout(() => { if (row === was) hide(); }, 350);
+  };
+  card.addEventListener('focusout', e => { const to = e.relatedTarget; if (row && to && to !== row && !pop.contains(to)) leave(to); });
   pop.addEventListener('click', e => {
     if (e.target.closest('.rd-pathpop-btn') && !e.target.closest('.rd-pathpop-filter')) return;
     if (!row || String(getSelection())) return;   // selecting the path to copy it is not a click
@@ -1697,13 +1706,15 @@ html[data-theme="dark"] .rd-pathpop{background:color-mix(in srgb,var(--g-text) 6
   });
   pop.addEventListener('mouseenter', () => clearTimeout(hideT));
   pop.addEventListener('mouseleave', () => { if (!touch.matches) later(); });
-  document.addEventListener('pointerdown', e => { if (pop.classList.contains('rd-open') && !pop.contains(e.target) && !(row && row.contains(e.target))) hide(); });
-  addEventListener('scroll', () => { if (touch.matches) hide(); }, { passive: true });
+  document.addEventListener('pointerdown', e => { if (row && !pop.contains(e.target) && !row.contains(e.target)) leave(e.target); });
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(open.href); copy.innerHTML = I_OK; copy.classList.add('rd-done'); }
     catch (e) { prompt('Link:', open.href); }
   });
-  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { hide(); rdFitPaths(card); }, 100); });
+  let t, lastW = innerWidth; addEventListener('resize', () => {
+    if (innerWidth === lastW) return;   // Safari's address bar changes the height on scroll
+    lastW = innerWidth; clearTimeout(t); t = setTimeout(() => { hide(); rdFitPaths(card); }, 100);
+  });
 })();
 </script>
 <style id="redesign-squarebars">
@@ -2836,6 +2847,7 @@ html[data-theme="dark"] .rd-cmp-sw{background:#70767e}
 @media (max-width:700px){.rd-chip-x{width:32px;height:32px;margin-right:-4px}}
 .chart-wrapper .rd-row--path.rd-out,.chart-wrapper .rd-foot>.rd-out{display:none}
 .rd-row--path:hover .rd-name{text-decoration:none!important}   /* no underline: a click filters, it does not leave the page */
+:is(#_,.rd-row:has(+.rd-pathpop.rd-open)){background:none;box-shadow:none}   /* its own hover plate would stick out from under the overlay */
 .rd-pathpop{cursor:pointer}
 .rd-pathpop:hover:not(:has(.rd-pathpop-btn:hover)) .rd-pathpop-filter{color:var(--g-text);background:var(--g-hover)}   /* the whole plate filters: its icon answers */
 @media (max-width:500px){.rd-mcompare.rd-cmp{gap:10px}}
