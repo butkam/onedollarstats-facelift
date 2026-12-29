@@ -3916,7 +3916,31 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
 .rd-fm-n{flex:none;font:400 13px/20px "IBM Plex Mono",monospace;color:var(--g-text-2)}
 .rd-fm-opt>.rd-icon{visibility:hidden;color:var(--g-text)}
 .rd-fm-opt[aria-selected="true"]>.rd-icon{visibility:visible}
-.rd-fm-empty,.rd-f-none{margin:0;padding:8px;color:var(--g-text-2);font:400 14px/20px "IBM Plex Sans",sans-serif}
+.rd-fm-empty{margin:0;padding:8px;color:var(--g-text-2);font:400 14px/20px "IBM Plex Sans",sans-serif}
+
+/* nothing matches: one explanation in the place of the chart, zeros in the tiles, a quiet word in each card */
+.rd-nd,.rd-nd-card{display:none}
+.rd-nodata .rd-nd{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
+.rd-nd h2{margin:0 0 4px;font:500 16px/24px "IBM Plex Sans",sans-serif;color:var(--g-text)}
+.rd-nd p{margin:0;max-width:420px;overflow-wrap:anywhere;text-wrap:balance}
+.rd-nd p b{font-weight:400;color:var(--g-text)}
+.rd-nd p span{white-space:nowrap}
+.rd-nodata .chart-wrapper.rd-live-on{min-height:380px}   /* the globe takes its height from the list, which is empty now */
+.rd-nd div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.rd-nd button{height:32px;padding:0 12px;border-radius:var(--rd-c);corner-shape:superellipse(1.5);color:var(--g-text);font:400 14px/20px "IBM Plex Sans",sans-serif;white-space:nowrap;transition:background-color .15s}
+.rd-nd .rd-nd-main{background:var(--rd-up);box-shadow:var(--rd-up-shadow)}
+.rd-nd .rd-nd-main:hover{background:var(--rd-up-hover)}
+.rd-nd .rd-nd-all{color:var(--g-text-2)}
+.rd-nd .rd-nd-all:hover{background:var(--g-hover);color:var(--g-text)}
+.rd-nd button:focus-visible{outline:2px solid var(--g-focus);outline-offset:2px}
+@media (max-width:700px){.rd-nd button{height:40px;padding:0 16px}}
+.rd-nodata .chart.svelte-1m58wzk{position:relative}
+:is(#_ #_ #_,.rd-nodata .chart.svelte-1m58wzk>:not(.rd-nd)){visibility:hidden!important}
+:is(#_ #_ #_,.rd-nodata .data-card) :is(.rd-delta,.rd-was,.rd-kspark){visibility:hidden}
+:is(#_ #_ #_,.rd-nodata .data-card)::after{content:none!important}
+:is(#_ #_ #_,.rd-nodata .chart-wrapper:not(.rd-live-on)>:is(.rd-head,.bar-chart,.rd-foot)),:is(#_ #_ #_,.rd-nodata .chart-wrapper :is(.rd-zoom-btn,.rd-dotkey--head)){display:none!important}
+.rd-nodata .chart-wrapper>div{margin-top:0!important}   /* a leftover wrapper pushed the word down */
+.rd-nodata .chart-wrapper:not(.rd-live-on)>.rd-nd-card{display:block;margin:0 0 auto;padding:8px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
 
 /* chips: the words open the list of values, the cross removes the filter */
 .rd-f{flex:0 1 auto;max-width:300px}
@@ -3989,7 +4013,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   const region = cc => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
 
   /* ---------- state and address ---------- */
-  let sel = {};   // { country: ['PL', 'UA'] }, in the order the filters were added
+  let isEmpty = false, sel = {};   // { country: ['PL', 'UA'] }, in the order the filters were added
   const enc = v => encodeURIComponent(v).replace(/%2F/g, '/').replace(/%3A/g, ':').replace(/%20/g, '+');
   const read = () => {
     const o = {};
@@ -4008,7 +4032,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     sel = Object.fromEntries(Object.entries(next).filter(([, v]) => v.length));
     const q = query(sel);
     try { history.pushState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}   // a sandboxed preview may refuse
-    paint(); say.textContent = said;
+    paint(); say.textContent = said + (isEmpty ? '. No visits match' : '');
   };
   const has = (k, v) => !!sel[k] && sel[k].includes(v);
   const toggle = (k, v) => {
@@ -4036,12 +4060,26 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     });
     total.textContent = sel[k] ? nf.format(sum) : total._was;
     foot.querySelectorAll('.rd-row--other,.rd-row--unknown').forEach(r => r.classList.toggle('rd-out', !!sel[k]));
-    none(c, !shown.length);
   };
-  const none = (c, on) => {
-    let p = c.querySelector('.rd-f-none');
-    if (on && !p) { p = document.createElement('p'); p.className = 'rd-f-none'; p.textContent = 'Nothing matches the filter'; c.querySelector('.bar-chart').after(p); }
-    if (p) p.hidden = !on;
+  /* Nothing matches. A kind of filter is empty when none of its values was seen in the period; then the whole page is
+     empty too. When it is known which filter did it, the button removes that one and leaves the rest. */
+  const chart = document.querySelector('.chart.svelte-1m58wzk'), nd = document.createElement('section'); nd.className = 'rd-nd'; chart.append(nd);
+  const tiles = [...document.querySelectorAll('.data-card.svelte-1m58wzk .card-value')].map(v => v.firstChild), full = tiles.map(t => t.data);
+  document.querySelectorAll('.chart-wrapper').forEach(c => { const p = document.createElement('p'); p.className = 'rd-nd-card'; p.textContent = 'No data'; c.append(p); });
+  const phrase = k => `${D[k].name} is ${list(sel[k].map(v => find(k, v).name))}`;
+  const noData = () => {
+    const keys = Object.keys(sel), bad = keys.filter(k => sel[k].every(v => !find(k, v).n));
+    const off = bad.length > 0 || (['source', 'medium', 'campaign'].some(k => sel[k]) && !utm.querySelector('.bar-chart').children.length);
+    document.documentElement.classList.toggle('rd-nodata', off);
+    tiles.forEach((t, i) => { t.data = !off ? full[i] : i < 3 ? '0' : '—'; });
+    nd.innerHTML = '';
+    if (!off) return false;
+    const one = keys.length === 1, days = document.querySelector('.rd-range-text').textContent.trim();
+    nd.innerHTML = `<h2>No visits match ${one ? 'this filter' : 'these filters'}</h2><p>` +
+      `<b>${esc((bad.length ? bad : keys).map(phrase).join(', '))} · <span>${esc(days)}</span></b></p><p>Try a longer period or remove ${one || bad.length === 1 ? 'the filter' : 'some filters'}.</p>` +
+      `<div>${bad.length === 1 ? `<button type="button" class="rd-nd-main">${one ? 'Remove filter' : `Remove ${D[bad[0]].chip || D[bad[0]].name} filter`}</button>` : ''}${one ? '' : `<button type="button" class="${bad.length === 1 ? 'rd-nd-all' : 'rd-nd-main'}" data-all>Clear all</button>`}</div>`;
+    nd.querySelectorAll('button').forEach(b => b.addEventListener('click', () => 'all' in b.dataset ? clear() : remove(bad[0])));
+    return true;
   };
   const rowOn = r => [...new URLSearchParams(r.dataset.f)].every(([k, v]) => has(k, v));
   const press = () => document.querySelectorAll('.chart-wrapper .rd-row[data-f]').forEach(r => { if (r.dataset.f) r.setAttribute('aria-pressed', rowOn(r)); });
@@ -4076,8 +4114,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     paintChips();
     narrow(pages, 'page'); narrow(refs, 'referrer'); narrow(dev, 'browser');
     loc._rdNarrow(sel); utm._rdNarrow(sel);
-    if (!loc.classList.contains('rd-live-on')) none(loc, !loc.querySelector('.bar-chart').children.length);
-    none(utm, !utm.querySelector('.bar-chart').children.length);
+    isEmpty = noData();
     [[pages, sel.page], [refs, sel.referrer], [loc, sel.country], [dev, sel.browser], [utm, sel.source || sel.medium || sel.campaign]].forEach(([c, on]) => { const z = c.querySelector('.rd-zoom-btn'); if (z) z.disabled = !!on; });
     press(); document.dispatchEvent(new Event('rd-filter'));
   }
