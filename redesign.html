@@ -578,7 +578,6 @@ svg.chart-svg{touch-action:pan-y}
 .rd-export-menu [role^="menuitem"]:hover,.rd-export-menu [role^="menuitem"]:focus-visible,.rd-export-menu [aria-expanded="true"]{background:var(--g-hover);outline:none}
 .rd-mi-label{min-width:0}
 .rd-kbd{display:inline-flex;gap:4px}
-.rd-kbd kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:5px;background:var(--g-page);font:400 12px/16px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
 .rd-mi-sep{height:1px;margin:4px 6px;background:var(--g-line-soft)}
 .rd-mi-sub{position:relative}
 .rd-mi-sub>[role="menuitem"]{grid-template-columns:16px 1fr auto 16px}
@@ -2157,7 +2156,7 @@ document.querySelectorAll('.chart.svelte-1m58wzk > .rd-legend').forEach(l => l.r
 
   // export: split button (Save PNG) + menu with actions, shortcuts and an export scale submenu
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-  dlg.querySelectorAll('.rd-kbd kbd').forEach(k => { if (k.textContent === 'MOD') k.textContent = isMac ? '⌘' : 'Ctrl'; });
+  dlg.querySelectorAll('.rd-kbd kbd').forEach(k => { if (k.textContent === 'MOD') k.textContent = isMac ? '⌘' : 'Ctrl'; k.classList.toggle('rd-glyph', /[⌘⇧]/.test(k.textContent)); });
   const menu = dlg.querySelector('.rd-export > .rd-export-menu'), toggle = dlg.querySelector('[data-menu-toggle]');
   const sub = dlg.querySelector('.rd-export-sub'), subBtn = dlg.querySelector('[data-size-menu]');
   const label = dlg.querySelector('[data-export-label]'), live = dlg.querySelector('[data-live]');
@@ -3808,29 +3807,31 @@ html[data-theme="dark"] dialog.rd-ask::backdrop{background:rgba(0,0,0,.6)}
 })();
 </script>
 <style id="redesign-keys-style">
-/* Dec 28 — keyboard shortcuts. Holding Shift shows a key next to everything that has one; no layout moves when keys appear. */
-.rd-kbd{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 5px;border:1px solid var(--rd-kbd-line);border-bottom-width:3px;border-radius:5px;background:var(--rd-kbd-bg);color:var(--g-text);font:500 11px/16px "IBM Plex Mono",monospace;letter-spacing:0;white-space:nowrap}
+/* One look for every key: these and the ones in the Export menu (a .rd-kbd group with a kbd for each key).
+   Dec 28 — keyboard shortcuts. Holding Shift shows a key next to everything that has one; no layout moves when keys appear. */
+.rd-keycap,.rd-kbd>kbd{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 5px;border:1px solid var(--rd-kbd-line);border-bottom-width:3px;border-radius:5px;background:var(--rd-kbd-bg);color:var(--g-text);font:500 11px/16px "IBM Plex Mono",monospace;letter-spacing:0;white-space:nowrap}
 html{--rd-kbd-bg:#fff;--rd-kbd-line:#b9bdc3}
 html[data-theme="dark"]{--rd-kbd-bg:#2a2b2e;--rd-kbd-line:#5b5f66}
-.rd-kbd--at{opacity:0;pointer-events:none;transition:opacity .1s}
-html.rd-keys .rd-kbd--at{opacity:1}
+.rd-kbd>.rd-glyph{padding:1px 2px 0;font:500 13px/16px "IBM Plex Sans",sans-serif}   /* ⌘ and ⇧ are tiny in the mono face */
+.rd-keycap--at{opacity:0;pointer-events:none;transition:opacity .1s}
+html.rd-keys .rd-keycap--at{opacity:1}
 /* the tiles: after the number, where there is always room */
-.card-value .rd-kbd--at{align-self:center;margin:-2px 0 -2px -3px}
+.card-value .rd-keycap--at{align-self:center;margin:-2px 0 -2px -3px}
 /* the period button: the key takes the arrow's place */
 .dropdown-btn.svelte-1tgpkal{position:relative}
-.dropdown-btn>.rd-kbd--at{position:absolute;right:6px;top:50%;margin-top:-10px}
+.dropdown-btn>.rd-keycap--at{position:absolute;right:6px;top:50%;margin-top:-10px}
 html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
 /* the menu: one column of keys at the right edge; Compare keeps its switch there, so its key stands before it */
 [data-preset]{position:relative}
-[data-preset]>.rd-kbd--at{position:absolute;right:8px;top:50%;margin-top:-10px}
-.rd-cmp>.rd-kbd--at{margin:0 -4px 0 auto}
+[data-preset]>.rd-keycap--at{position:absolute;right:8px;top:50%;margin-top:-10px}
+.rd-cmp>.rd-keycap--at{margin:0 -4px 0 auto}
 .rd-keys-hint{display:none}
 @media (min-width:901px) and (hover:hover){
   .rd-keys-hint{display:inline-flex;align-items:center;gap:6px;margin-right:24px;font:400 13px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2);white-space:nowrap}
 }
 :is(#_,.data-card.svelte-1m58wzk.svelte-1m58wzk):not(.data-card-active){pointer-events:auto;cursor:pointer}
 .data-card:focus-visible{outline:2px solid var(--g-focus);outline-offset:-3px}
-@media (prefers-reduced-motion:reduce){.rd-kbd--at{transition:none}}
+@media (prefers-reduced-motion:reduce){.rd-keycap--at{transition:none}}
 </style>
 <script id="redesign-metric">
 // a KPI tile puts its metric on the big chart: click, Enter or Space
@@ -3858,7 +3859,7 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
   const add = (el, key, host = el, run = () => el.click()) => {
     if (!el) return;
     map[key] = run; el.setAttribute('aria-keyshortcuts', 'Shift+' + key);
-    const k = document.createElement('kbd'); k.className = 'rd-kbd rd-kbd--at'; k.textContent = key; k.setAttribute('aria-hidden', 'true');
+    const k = document.createElement('kbd'); k.className = 'rd-keycap rd-keycap--at'; k.textContent = key; k.setAttribute('aria-hidden', 'true');
     host.append(k); return k;
   };
   const trigger = document.querySelector('.dropdown-btn.svelte-1tgpkal');
@@ -3871,7 +3872,7 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
   const user = document.querySelector('.user-wrap');
   if (user) {
     const h = document.createElement('div'); h.className = 'rd-keys-hint';
-    h.innerHTML = 'Hold <kbd class="rd-kbd">Shift</kbd> for shortcuts';
+    h.innerHTML = 'Hold <kbd class="rd-keycap">Shift</kbd> for shortcuts';
     user.prepend(h);
   }
 
