@@ -3999,7 +3999,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     country: { name: 'Country', icon: icon(1), unit: 'Visits', get: () => loc._rdCountries },
     // no OS or device data in the snapshot: made-up numbers that add up to the 76 visits with a known browser
     device: { name: 'Device', icon: icon(2), unit: 'Visits', get: () => [{ v: 'Desktop', n: 57 }, { v: 'Mobile', n: 17 }, { v: 'Tablet', n: 2 }] },
-    os: { name: 'Operating system', chip: 'OS', icon: icon(3), unit: 'Visits', get: () => [{ v: 'macOS', n: 34 }, { v: 'Windows', n: 19 }, { v: 'iOS', n: 16 }, { v: 'Android', n: 7 }] },
+    os: { name: 'Operating system', chip: 'OS', icon: icon(3), unit: 'Visits', get: () => [{ v: 'macOS', n: 34 }, { v: 'Windows', n: 19 }, { v: 'iOS', n: 16 }, { v: 'Android', n: 5 }, { v: 'android', n: 2 }] },
     browser: { name: 'Browser', icon: icon(4), unit: 'Visits', get: fromRows(dev) },
     referrer: { name: 'Referrer', icon: icon(5), unit: 'Views', get: fromRows(refs) },
     source: { name: 'UTM source', icon: icon(6), unit: 'Visits', get: () => utm._rdValues(0) },
@@ -4008,7 +4008,11 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   };
   old.remove();
   // the most visited first in every list; equal ones by name
-  for (const d of Object.values(D)) d.values = d.get().map(o => ({ name: o.v, ...o })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  // Systems, devices and browsers that differ only in letter case ("Android", "android") are one: counts add up, the
+  // most used spelling names it. Pages and UTM stay as they are, there the case can mean something.
+  const CASELESS = ['device', 'os', 'browser'];
+  const merge = a => Object.values([...a].sort((x, y) => y.n - x.n).reduce((m, o) => { const k = o.v.toLowerCase(); if (m[k]) m[k].n += o.n; else m[k] = { ...o }; return m; }, {}));
+  for (const [k, d] of Object.entries(D)) d.values = (CASELESS.includes(k) ? merge(d.get()) : d.get()).map(o => ({ name: o.v, ...o })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   const find = (k, v) => D[k].values.find(o => o.v === v) || { v, name: k === 'country' ? region(v) : v, n: 0 };
   const region = cc => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
 
@@ -4018,7 +4022,8 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   const read = () => {
     const o = {};
     for (const [k, raw] of new URLSearchParams(location.search)) {
-      const v = k === 'country' ? raw.toUpperCase() : raw;
+      const same = CASELESS.includes(k) && D[k].values.find(o => o.v.toLowerCase() === raw.toLowerCase());
+      const v = k === 'country' ? raw.toUpperCase() : same ? same.v : raw;
       if (Object.hasOwn(D, k) && v && !(o[k] || []).includes(v)) (o[k] = o[k] || []).push(v);
     }
     return o;
