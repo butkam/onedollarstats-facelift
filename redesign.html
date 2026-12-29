@@ -3838,7 +3838,7 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
    Period shortcuts work with the menu closed too; Shift+P opens it, and the keys inside are visible while Shift is held. */
 (() => {
   const PRESETS = { 'Today': 'T', 'Yesterday': 'Y', 'Last 60 minutes': 'H', 'Last 24 hours': 'D',   // 48 and 72 hours have none: no letter says them, and they are rarely needed
-    'Last 7 days': 'W', 'Last 14 days': 'F', 'Last 28 days': 'M', 'Last 90 days': 'Q', 'Last 180 days': 'S', 'Last 12 months': 'A' };
+    'Last 7 days': 'W', 'Last 14 days': 'B', 'Last 28 days': 'M', 'Last 90 days': 'Q', 'Last 180 days': 'S', 'Last 12 months': 'A' };
   const root = document.documentElement, map = {};
   const add = (el, key, host = el, run = () => el.click()) => {
     if (!el) return;
@@ -3880,6 +3880,7 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
     e.preventDefault();
     if (!e.repeat) run();
   });
+  window.rdKeys = { add, keyOf, set: (key, run) => { map[key] = run; } };   // the filters add theirs
   document.addEventListener('keyup', e => { if (e.key === 'Shift') hide(); });
   document.addEventListener('pointerdown', hide);
   addEventListener('blur', hide);
@@ -3890,7 +3891,7 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
 /* Dec 29 — filters: a working menu, one chip per kind of filter, Clear all. State lives in the address. */
 .rd-fm{position:absolute;z-index:110;width:300px;padding:8px;border:1px solid var(--popover-border);border-radius:var(--rd-c);corner-shape:superellipse(1.5);background:var(--popover-background);box-shadow:0 8px 24px var(--rd-shadow);font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text)}
 .rd-fm[hidden],.rd-fm [hidden]{display:none!important}
-.rd-fm.rd-fm--dims{width:200px}
+.rd-fm.rd-fm--dims{width:224px}
 .rd-fm-item{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 8px;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);text-align:left;color:var(--g-text);cursor:pointer}
 .rd-fm-item:hover,.rd-fm-item:focus{background:var(--g-hover);outline:none}
 .rd-fm-item:focus-visible{outline:2px solid var(--g-focus);outline-offset:-2px}
@@ -3941,6 +3942,17 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
 :is(#_ #_ #_,.rd-nodata .chart-wrapper:not(.rd-live-on)>:is(.rd-head,.bar-chart,.rd-foot)),:is(#_ #_ #_,.rd-nodata .chart-wrapper :is(.rd-zoom-btn,.rd-dotkey--head)){display:none!important}
 .rd-nodata .chart-wrapper>div{margin-top:0!important}   /* a leftover wrapper pushed the word down */
 .rd-nodata .chart-wrapper:not(.rd-live-on)>.rd-nd-card{display:block;margin:0 0 auto;padding:8px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
+
+/* keys: over the button's icon and the single chip's cross, at the right edge of the menu, after Clear all */
+.filters-button.svelte-1bj1cg5{position:relative}
+.filters-button>.rd-keycap--at{position:absolute;left:10px;top:50%;margin-top:-10px}
+html.rd-keys:not(.rd-fm-on) .filters-button>.rd-icon,html.rd-keys:not(.rd-fm-on) .rd-chip-x:has(.rd-keycap--at)>svg{visibility:hidden}
+.rd-fm-item>.rd-keycap--at{margin-left:auto}
+.rd-chip-x{position:relative}
+.rd-chip-x>.rd-keycap--at{position:absolute;left:50%;top:50%;margin:-10px 0 0 -10px}
+.rd-clear{position:relative}
+.rd-clear>.rd-keycap--at{position:absolute;left:calc(100% - 4px);top:50%;margin-top:-10px}
+html.rd-fm-on.rd-keys .rd-keycap--at:not(.rd-fm *){opacity:0}   /* while the menu is open, letters belong to it */
 
 /* chips: the words open the list of values, the cross removes the filter */
 .rd-f{flex:0 1 auto;max-width:300px}
@@ -4015,6 +4027,9 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   for (const [k, d] of Object.entries(D)) d.values = (CASELESS.includes(k) ? merge(d.get()) : d.get()).map(o => ({ name: o.v, ...o })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   const find = (k, v) => D[k].values.find(o => o.v === v) || { v, name: k === 'country' ? region(v) : v, n: 0 };
   const region = cc => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
+
+  const KEY = { page: 'P', country: 'C', device: 'D', os: 'O', browser: 'B', referrer: 'R', source: 'S', medium: 'M', campaign: 'A' };   // inside the menu only
+  const cap = k => `<kbd class="rd-keycap rd-keycap--at" aria-hidden="true">${k}</kbd>`;
 
   /* ---------- state and address ---------- */
   let isEmpty = false, sel = {};   // { country: ['PL', 'UA'] }, in the order the filters were added
@@ -4112,8 +4127,9 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
       x.addEventListener('click', () => remove(k));
       chips.append(c);
     });
+    if (keys.length === 1) { const x = chips.querySelector('.rd-f .rd-chip-x'); x.insertAdjacentHTML('beforeend', cap('X')); x.setAttribute('aria-keyshortcuts', 'Shift+X'); }
     if (keys.length > 1) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'rd-clear'; b.textContent = 'Clear all';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rd-clear'; b.innerHTML = 'Clear all' + cap('X'); b.setAttribute('aria-keyshortcuts', 'Shift+X');
       b.addEventListener('click', clear);
       const g = document.createElement('div'); g.className = 'rd-f-last'; g.append(chips.lastElementChild, b); chips.append(g);
     }
@@ -4146,7 +4162,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
 
   /* ---------- menu ---------- */
   const pop = document.createElement('div'); pop.className = 'rd-fm'; pop.id = 'rd-fm'; pop.hidden = true;
-  pop.innerHTML = `<div class="rd-fm-dims" role="menu" aria-label="Filter by">${Object.entries(D).map(([k, d]) => `<button type="button" role="menuitem" tabindex="-1" class="rd-fm-item" data-k="${k}">${d.icon}<span>${d.name}</span></button>`).join('')}</div>
+  pop.innerHTML = `<div class="rd-fm-dims" role="menu" aria-label="Filter by">${Object.entries(D).map(([k, d]) => `<button type="button" role="menuitem" tabindex="-1" class="rd-fm-item" data-k="${k}" aria-keyshortcuts="${KEY[k]}">${d.icon}<span>${d.name}</span>${cap(KEY[k])}</button>`).join('')}</div>
     <div class="rd-fm-vals" role="dialog"><div class="rd-fm-top"><button type="button" class="rd-fm-back">${I_BACK}<span></span></button><span class="rd-fm-unit" aria-hidden="true"></span></div>
     <label class="rd-fm-search">${I_FIND}<input type="search" role="combobox" aria-expanded="true" aria-controls="rd-fm-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"></label>
     <div class="rd-fm-list" id="rd-fm-list" role="listbox" aria-multiselectable="true"></div><p class="rd-fm-empty" role="status"></p></div>`;
@@ -4194,10 +4210,15 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     else input.removeAttribute('aria-activedescendant');
   };
   const pick = i => { const o = opts[i]; if (!o) return; const k = dim; close(); toggle(k, o.v); btn.focus({ preventScroll: true }); };
-  const open = (k, anchor) => { from = anchor; pop.hidden = false; pop.classList.remove('rd-fm--kb'); btn.setAttribute('aria-expanded', anchor === btn); k ? showVals(k) : showDims(); };
-  function close(focus) { if (pop.hidden) return; pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focus) (from.isConnected ? from : btn).focus({ preventScroll: true }); }
+  const open = (k, anchor) => { from = anchor; pop.hidden = false; document.documentElement.classList.add('rd-fm-on'); pop.classList.remove('rd-fm--kb'); btn.setAttribute('aria-expanded', anchor === btn); k ? showVals(k) : showDims(); };
+  function close(focus) { if (pop.hidden) return; pop.hidden = true; document.documentElement.classList.remove('rd-fm-on'); btn.setAttribute('aria-expanded', 'false'); if (focus) (from.isConnected ? from : btn).focus({ preventScroll: true }); }
 
   btn.addEventListener('click', () => pop.hidden || from !== btn ? open(null, btn) : close(true));
+  rdKeys.add(btn, 'F', btn, () => {
+    const period = document.querySelector('.dropdown-btn.svelte-1tgpkal[aria-expanded="true"]'); if (period) period.click();
+    open(null, btn);
+  });
+  rdKeys.set('X', () => { const k = Object.keys(sel).filter(x => sel[x].length); if (k.length) k.length === 1 ? remove(k[0]) : clear(); });
   btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && pop.hidden) { e.preventDefault(); open(null, btn); } });
   dims.addEventListener('click', e => { const b = e.target.closest('.rd-fm-item'); if (b) showVals(b.dataset.k); });
   dims.addEventListener('pointermove', e => { const b = e.target.closest('.rd-fm-item'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });   // one highlight, shared by mouse and arrows
@@ -4217,6 +4238,9 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
       const to = step ? (i + step + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
       if (to >= 0) { stop(); items[to].focus(); }
       else if (e.key === 'ArrowRight') { stop(); showVals(items[i].dataset.k); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && rdKeys.keyOf(e)) {   // a letter, with Shift or without
+        const k = Object.keys(KEY).find(x => KEY[x] === rdKeys.keyOf(e)); e.stopPropagation(); stop(); if (k && !e.repeat) showVals(k);
+      }
       return;
     }
     const bare = !input.value, n = opts.length;
