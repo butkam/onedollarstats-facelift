@@ -3956,10 +3956,11 @@ html.rd-keys .rd-fm-item[aria-expanded]>.rd-icon:nth-of-type(2){visibility:hidde
 .rd-nodata .chart-wrapper>div{margin-top:0!important}   /* a leftover wrapper pushed the word down */
 .rd-nodata .chart-wrapper:not(.rd-live-on)>.rd-nd-card{display:block;margin:0 0 auto;padding:8px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
 
-/* keys: over the button's icon and the single chip's cross, at the right edge of the menu, after Clear all */
-.filters-button.svelte-1bj1cg5{position:relative}
-.filters-button>.rd-keycap--at{position:absolute;left:10px;top:50%;margin-top:-10px}
-html.rd-keys:not(.rd-fm-on) .filters-button>.rd-icon,html.rd-keys:not(.rd-fm-on) .rd-chip-x:has(.rd-keycap--at)>svg{visibility:hidden}
+/* keys: in place of the button's arrow, as in the period button, over the single chip's cross, at the right edge of the menu, after Clear all */
+.filters-button.svelte-1bj1cg5.svelte-1bj1cg5{position:relative;padding-right:8px!important}
+.filters-button>.rd-chev{margin-left:-2px}
+.filters-button>.rd-keycap--at{position:absolute;right:6px;top:50%;margin-top:-10px}
+html.rd-keys:not(.rd-fm-on) .filters-button>.rd-chev,html.rd-keys:not(.rd-fm-on) .rd-chip-x:has(.rd-keycap--at)>svg{visibility:hidden}
 .rd-fm-item>.rd-keycap--at{margin-left:auto}
 .rd-chip-x{position:relative}
 .rd-chip-x>.rd-keycap--at{position:absolute;left:50%;top:50%;margin:-10px 0 0 -10px}
@@ -4284,6 +4285,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   function close(focus) { if (pop.hidden) return; pop.hidden = true; document.documentElement.classList.remove('rd-fm-on'); btn.setAttribute('aria-expanded', 'false'); if (focus) (from.isConnected ? from : btn).focus({ preventScroll: true }); }
 
   btn.addEventListener('click', () => pop.hidden || from !== btn ? open(null, btn) : close(true));
+  btn.insertAdjacentHTML('beforeend', I_DOWN.replace('rd-icon', 'rd-icon rd-chev'));
   rdKeys.add(btn, 'F', btn, () => {
     const period = document.querySelector('.dropdown-btn.svelte-1tgpkal[aria-expanded="true"]'); if (period) period.click();
     open(null, btn);
