@@ -3805,7 +3805,7 @@ html.rd-keys .rd-keycap--at{opacity:1}
 /* the period button: the key takes the arrow's place */
 .dropdown-btn.svelte-1tgpkal{position:relative}
 .dropdown-btn>.rd-keycap--at{position:absolute;right:6px;top:50%;margin-top:-10px}
-html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
+html.rd-keys:not(.rd-fm-on) .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
 /* the menu: one column of keys at the right edge; Compare keeps its switch there, so its key stands before it */
 [data-preset]{position:relative}
 [data-preset]>.rd-keycap--at{position:absolute;right:8px;top:50%;margin-top:-10px}
