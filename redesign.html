@@ -1166,8 +1166,8 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
     render('country');
     // the country filter (redesign-filters)
     loc._rdCountries = ALL.map(d => ({ v: d.cc, name: d.name, flag: flag(d.cc), n: d.v }));
-    loc._rdNarrow = sel => {
-      data = sel.country ? ALL.filter(d => sel.country.includes(d.cc)) : ALL;
+    loc._rdNarrow = ok => {
+      data = ALL.filter(d => ok('country', d.cc));
       total = data.reduce((s, d) => s + d.v, 0); conts = byCont();
       if (cur !== 'live') render(cur);
     };
@@ -1324,7 +1324,7 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
     });
     render();
     utm._rdValues = i => Object.entries(base.reduce((m, r) => { if (r.path[i] !== '—') m[r.path[i]] = (m[r.path[i]] || 0) + r.t; return m; }, {})).map(([v, n]) => ({ v, n }));
-    utm._rdNarrow = sel => { rowsNow = base.filter(r => NAMES.every((k, i) => !sel[k] || sel[k].includes(r.path[i]))); render(); };
+    utm._rdNarrow = ok => { rowsNow = base.filter(r => NAMES.every((k, i) => ok(k, r.path[i] === '—' ? '' : r.path[i]))); render(); };
   }
 })();
 </script>
@@ -3969,7 +3969,15 @@ html.rd-fm-on.rd-keys .rd-keycap--at:not(.rd-fm *){opacity:0}   /* while the men
 
 /* chips: the words open the list of values, the cross removes the filter */
 .rd-f{flex:0 1 auto;max-width:300px}
-button.rd-chip-text{align-items:center;height:32px;margin-left:-12px;padding:0 0 0 12px;cursor:pointer;font:inherit}
+/* the condition: "is" stays quiet, any other one is as dark as the text */
+.rd-chip-op{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-left:-7px;padding:0;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);cursor:pointer}
+.rd-chip-op.rd-on .rd-icon{color:var(--g-text)}
+.rd-chip-op:hover,.rd-chip-op[aria-expanded="true"]{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.rd-chip-op:focus-visible{outline:2px solid var(--g-focus);outline-offset:-2px}
+.rd-fm.rd-fm--ops{width:184px}
+.rd-fm--ops .rd-icon:last-child{margin-left:auto;visibility:hidden;color:var(--g-text)}
+.rd-fm--ops [aria-checked="true"] .rd-icon:last-child{visibility:visible}
+button.rd-chip-text{align-items:center;height:32px;padding:0 0 0 3px;cursor:pointer;font:inherit}
 button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offset:-2px;border-radius:var(--rd-c-x)}
 .rd-chip-is{flex:none;color:var(--g-text-2)}   /* only UTM tags say their kind: "email" alone could be any of the five */
 .rd-f b.rd-many{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3996,12 +4004,15 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   .rd-fm-item,.rd-fm-opt{min-height:44px}
   .rd-fm-search{height:44px}
   .rd-fm-search input{font-size:16px}   /* below 16px iOS zooms the page in */
+  .rd-fm.rd-fm--ops{width:200px}
+  .rd-chip-op{width:32px;height:32px;margin-left:-11px}button.rd-chip-text{padding-left:0}
   .rd-fm-back{height:40px}.rd-fm-top{height:40px}
 }
 </style>
 <script id="redesign-filters">
 /* Filters. One place holds them (rdFilter); the menu, the chips, the rows and the address all read and write it.
    Address: ?country=PL&country=UA&browser=Chrome. Values of one kind add up (or), different kinds narrow (and).
+   Another operator is a suffix of the key: ?country.not=PL, ?page.contains=blog (.excludes, .starts).
    Every change is a step in the browser history, so Back undoes it. In this prototype a filter narrows its own card only. */
 (() => {
   const svg = d => `<svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -4047,37 +4058,58 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   const KEY = { page: 'P', country: 'C', device: 'D', os: 'O', browser: 'B', referrer: 'R', source: 'S', medium: 'M', campaign: 'A', content: 'N', term: 'T', utm: 'U' };   // inside the menu only
   const cap = k => `<kbd class="rd-keycap rd-keycap--at" aria-hidden="true">${k}</kbd>`;
 
+  /* Operators, one per kind of filter. The icons are one system: the box is the whole value, the solid part
+     is your text in it, a slash means the opposite. */
+  const BOX = '<rect x="2" y="6" width="20" height="12" rx="3"/>', CUT = '<path d="M16.5 4.5l-9 15"/>', bar = x => `<rect x="${x}" y="10" width="6" height="4" rx=".5" fill="currentColor" stroke-width="1"/>`;
+  const OPS = {
+    is: { word: 'is', icon: svg('<path d="M5 9h14M5 15h14"/>') },
+    not: { word: 'is not', icon: svg('<path d="M5 9h14M5 15h14"/>' + CUT) },
+    contains: { word: 'contains', icon: svg(BOX + bar(9)), text: true },
+    excludes: { word: 'excludes', icon: svg('<path d="M12.5 6H5a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h.5M11.5 18H19a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-.5"/>' + '<path d="M16.5 3.5l-9 17"/>'), text: true },
+    starts: { word: 'starts with', icon: svg(BOX + bar(5)), text: true }
+  };
+  const opsFor = k => Object.keys(OPS).filter(o => !OPS[o].text || k === 'page' || k === 'referrer' || UTM.includes(k));   // a part of a country's name says nothing
+  const hit = (op, vs, v) => {
+    const t = v.toLowerCase(), part = vs.some(x => t.includes(x.toLowerCase()));
+    return op === 'is' ? vs.includes(v) : op === 'not' ? !vs.includes(v) : op === 'contains' ? part : op === 'excludes' ? !part : vs.some(x => t.startsWith(x.toLowerCase()));
+  };
+
   /* ---------- state and address ---------- */
+  let ops = {};   // { country: 'not' }; a kind that is not here uses "is"
+  const opOf = k => ops[k] || 'is', ok = (k, v) => !sel[k] || hit(opOf(k), sel[k], v);
   let isEmpty = false, sel = {};   // { country: ['PL', 'UA'] }, in the order the filters were added
   const enc = v => encodeURIComponent(v).replace(/%2F/g, '/').replace(/%3A/g, ':').replace(/%20/g, '+');
   const read = () => {
-    const o = {};
-    for (const [k, raw] of new URLSearchParams(location.search)) {
+    const o = {}; ops = {};
+    for (const [key, raw] of new URLSearchParams(location.search)) {
+      const [k, op = 'is'] = key.split('.'); if (!Object.hasOwn(D, k) || !opsFor(k).includes(op) || (o[k] && opOf(k) !== op)) continue;
       const same = CASELESS.includes(k) && D[k].values.find(o => o.v.toLowerCase() === raw.toLowerCase());
       const v = k === 'country' ? raw.toUpperCase() : same ? same.v : raw;
-      if (Object.hasOwn(D, k) && v && !(o[k] || []).includes(v)) (o[k] = o[k] || []).push(v);
+      if (v && !(o[k] || []).includes(v)) { (o[k] = o[k] || []).push(v); ops[k] = op; }
     }
     return o;
   };
   const query = o => {
-    const rest = location.search.slice(1).split('&').filter(p => p && !Object.hasOwn(D, p.split('=')[0]));   // other parameters stay
-    const own = Object.entries(o).flatMap(([k, vs]) => vs.map(v => k + '=' + enc(v)));
+    const rest = location.search.slice(1).split('&').filter(p => p && !Object.hasOwn(D, p.split('=')[0].split('.')[0]));   // other parameters stay
+    const own = Object.entries(o).flatMap(([k, vs]) => vs.map(v => k + (opOf(k) === 'is' ? '' : '.' + opOf(k)) + '=' + enc(v)));
     return [...rest, ...own].join('&');
   };
-  const set = (next, said) => {
+  const set = (next, said, nextOps = ops) => {
     sel = Object.fromEntries(Object.entries(next).filter(([, v]) => v.length));
+    ops = Object.fromEntries(Object.entries(nextOps).filter(([k]) => sel[k]));
     const q = query(sel);
     try { history.pushState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}   // a sandboxed preview may refuse
     paint(); say.textContent = said + (isEmpty ? '. No visits match' : '');
   };
-  const has = (k, v) => !!sel[k] && sel[k].includes(v);
+  const has = (k, v) => !!sel[k] && opOf(k) === 'is' && sel[k].includes(v);
+  // a row in a card: "only this one", also when the chip said "is not" or "contains"
   const toggle = (k, v) => {
     const on = has(k, v), label = D[k].name + ' ' + find(k, v).name;
-    set({ ...sel, [k]: on ? sel[k].filter(x => x !== v) : [...(sel[k] || []), v] }, on ? 'Filter removed: ' + label : 'Filter added: ' + label);
+    set({ ...sel, [k]: on ? sel[k].filter(x => x !== v) : [...(opOf(k) === 'is' && sel[k] || []), v] }, on ? 'Filter removed: ' + label : 'Filter added: ' + label, { ...ops, [k]: 'is' });
   };
   const remove = k => { set({ ...sel, [k]: [] }, D[k].name + ' filter removed'); btn.focus(); };
   const clear = () => { set({}, 'All filters removed'); btn.focus(); };
-  addEventListener('popstate', () => { close(); sel = read(); paint(); });
+  addEventListener('popstate', () => { close(); closeOps(); sel = read(); paint(); });
   window.rdFilter = { has, toggle, clear, get: () => sel, focus: k => { const c = chips.querySelector(`[data-dim="${k}"] .rd-chip-x`); (c || btn).focus({ preventScroll: true }); } };
 
   /* ---------- cards ---------- */
@@ -4087,7 +4119,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     const at = r => [r.querySelector('.rd-share'), r.querySelector('.rd-spark i')], val = r => num(r.querySelector('.rd-val').textContent);
     rows.forEach(r => { r._was = r._was || at(r).map((n, i) => i ? n.style.width : n.textContent); });
     total._was = total._was || total.textContent;
-    const shown = rows.filter(r => !sel[k] || has(k, [...new URLSearchParams(r.dataset.f).values()][0]));
+    const shown = rows.filter(r => ok(k, [...new URLSearchParams(r.dataset.f).values()][0]));
     const sum = shown.reduce((s, r) => s + val(r), 0), max = Math.max(...shown.map(val));
     rows.forEach(r => {
       const [sh, bar] = at(r), on = shown.includes(r);
@@ -4105,10 +4137,13 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   // centred between the tiles and the bottom of the card: the chart itself starts lower, under its row of controls
   const strip = document.querySelector('.header.svelte-1m58wzk');
   new ResizeObserver(() => nd.style.setProperty('--rd-nd-top', strip.getBoundingClientRect().bottom - chart.getBoundingClientRect().top + 'px')).observe(chart);
-  const phrase = k => `${D[k].name} is ${list(sel[k].map(v => find(k, v).name))}`;
+  const phrase = k => `${D[k].name} ${OPS[opOf(k)].word} ${list(sel[k].map(v => find(k, v).name))}`;
   const noData = () => {
-    const keys = Object.keys(sel), bad = keys.filter(k => sel[k].every(v => !find(k, v).n));
-    const off = bad.length > 0 || (UTM.some(k => sel[k]) && !utm.querySelector('.bar-chart').children.length);
+    const keys = Object.keys(sel), bad = keys.filter(k => {
+      const vals = D[k].values, some = vals.some(o => o.n && ok(k, o.v));
+      return /not|excludes/.test(opOf(k)) ? !UTM.includes(k) && vals.length && !some : !some;   // visits without a tag pass "is not"
+    });
+    const off = bad.length > 0 || (UTM.some(k => sel[k] && !/not|excludes/.test(opOf(k))) && !utm.querySelector('.bar-chart').children.length);
     document.documentElement.classList.toggle('rd-nodata', off);
     tiles.forEach((t, i) => { t.data = !off ? full[i] : i < 3 ? '0' : '—'; });
     nd.innerHTML = '';
@@ -4132,13 +4167,14 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     chips.querySelectorAll('.rd-f,.rd-clear,.rd-f-last').forEach(n => n.remove());
     const keys = Object.keys(sel);
     keys.forEach(k => {
-      const d = D[k], vs = sel[k], plain = `${d.name} is ${list(vs.map(v => find(k, v).name))}`, c = document.createElement('div');
+      const d = D[k], vs = sel[k], op = opOf(k), plain = phrase(k), c = document.createElement('div');
       const [pre, slug] = k === 'page' ? pathHtml(vs[0]) : ['', ''];
-      const inner = k === 'page' && vs.length === 1 ? `<b>${pre ? '<span class="rd-pre">…/</span>' : ''}<span class="rd-slug">${esc(slug)}</span></b>`
-        : `<b class="rd-many">${esc(list(vs.map(v => k === 'page' ? (pathHtml(v)[0] ? '…/' : '') + pathHtml(v)[1] : label(k, v))))}</b>`;
+      const inner = k === 'page' && vs.length === 1 && !OPS[op].text ? `<b>${pre ? '<span class="rd-pre">…/</span>' : ''}<span class="rd-slug">${esc(slug)}</span></b>`
+        : `<b class="rd-many">${esc(list(vs.map(v => k === 'page' && !OPS[op].text ? (pathHtml(v)[0] ? '…/' : '') + pathHtml(v)[1] : label(k, v))))}</b>`;
       c.className = 'rd-chip rd-f'; c.dataset.dim = k; c.title = plain;
-      c.innerHTML = `<button type="button" class="rd-chip-text" aria-haspopup="dialog" aria-label="${esc(plain)}. Change">${UTM.includes(k) ? `<span class="rd-chip-is">${d.name.slice(4, 5).toUpperCase() + d.name.slice(5)}:</span>` : ''}${inner}</button><button type="button" class="rd-chip-x" title="Remove filter" aria-label="Remove filter: ${esc(plain)}">${X}</button>`;
-      const [text, x] = c.querySelectorAll('button');
+      c.innerHTML = `<button type="button" class="rd-chip-op${op === 'is' ? '' : ' rd-on'}" aria-haspopup="menu" aria-expanded="false" title="${OPS[op].word}" aria-label="${esc(d.name)}: ${OPS[op].word}. Change the condition">${OPS[op].icon}</button><button type="button" class="rd-chip-text" aria-haspopup="dialog" aria-label="${esc(plain)}. Change">${UTM.includes(k) ? `<span class="rd-chip-is">${d.name.slice(4, 5).toUpperCase() + d.name.slice(5)}:</span>` : ''}${inner}</button><button type="button" class="rd-chip-x" title="Remove filter" aria-label="Remove filter: ${esc(plain)}">${X}</button>`;
+      const [opb, text, x] = c.querySelectorAll('button');
+      opb.addEventListener('click', () => opm.hidden || opFrom !== opb ? openOps(k, opb) : closeOps(true));
       text.addEventListener('click', () => pop.hidden || from !== text ? open(k, text) : close(true));
       x.addEventListener('click', () => remove(k));
       chips.append(c);
@@ -4153,7 +4189,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   function paint() {
     paintChips();
     narrow(pages, 'page'); narrow(refs, 'referrer'); narrow(dev, 'browser');
-    loc._rdNarrow(sel); utm._rdNarrow(sel);
+    loc._rdNarrow(ok); utm._rdNarrow(ok);
     isEmpty = noData();
     [[pages, sel.page], [refs, sel.referrer], [loc, sel.country], [dev, sel.browser], [utm, UTM.some(k => sel[k])]].forEach(([c, on]) => { const z = c.querySelector('.rd-zoom-btn'); if (z) z.disabled = !!on; });
     press(); document.dispatchEvent(new Event('rd-filter'));
@@ -4168,7 +4204,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     const run = () => {
       if (ps.length === 1) return toggle(...ps[0]);
       const on = rowOn(r), next = { ...sel }; ps.forEach(([k, v]) => { next[k] = on ? [] : [v]; });   // a UTM row of several levels
-      set(next, (on ? 'Filters removed: ' : 'Filters added: ') + ps.map(([k, v]) => D[k].name + ' ' + v).join(', '));
+      set(next, (on ? 'Filters removed: ' : 'Filters added: ') + ps.map(([k, v]) => D[k].name + ' ' + v).join(', '), { ...ops, ...Object.fromEntries(ps.map(([k]) => [k, 'is'])) });
     };
     if (dlg) { dlg.addEventListener('close', () => rdFilter.focus(ps[0][0]), { once: true }); run(); dlg.close(); return; }
     run();
@@ -4194,36 +4230,42 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   let dim = null, from = btn, act = 0, opts = [];
   btn.type = 'button'; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-controls', 'rd-fm'); btn.setAttribute('aria-expanded', 'false');
 
-  const place = () => {
-    const h = home.getBoundingClientRect(), a = from.closest('.rd-chip') || from, r = a.getBoundingClientRect(), w = pop.offsetWidth;
-    pop.style.top = r.bottom - h.top + 6 + 'px';
-    pop.style.left = Math.max(16, Math.min(r.left, document.documentElement.clientWidth - 16 - w)) - h.left + 'px';
+  const place = (el = pop, at = from) => {
+    const h = home.getBoundingClientRect(), a = at.closest('.rd-chip') || at, r = a.getBoundingClientRect(), w = el.offsetWidth;
+    el.style.top = r.bottom - h.top + 6 + 'px';
+    el.style.left = Math.max(16, Math.min(r.left, document.documentElement.clientWidth - 16 - w)) - h.left + 'px';
   };
   const showDims = k => {
     unfold(UTM.some(x => x === k || sel[x]));   // folded, unless a UTM filter is on or the person comes back from one
     dim = null; dims.hidden = false; vals.hidden = true; pop.classList.add('rd-fm--dims'); place();
     (all.find(b => b.dataset.k === k) || all[0]).focus({ preventScroll: true });
   };
-  const showVals = k => {
-    dim = k; const d = D[k];
+  let mode = 'is';   // the operator the open list works with
+  const showVals = (k, op = opOf(k)) => {
+    dim = k; mode = op; const d = D[k], word = d.name + (op === 'is' ? '' : ' ' + OPS[op].word);
     dims.hidden = true; vals.hidden = false; pop.classList.remove('rd-fm--dims');
-    vals.setAttribute('aria-label', d.name); back.querySelector('span').textContent = d.name; back.setAttribute('aria-label', 'Back to all filters, now ' + d.name);
+    vals.setAttribute('aria-label', word); back.querySelector('span').textContent = word; back.setAttribute('aria-label', 'Back to all filters, now ' + word);
     pop.querySelector('.rd-fm-unit').textContent = d.unit;
-    input.value = ''; input.placeholder = 'Search'; input.setAttribute('aria-label', 'Search ' + d.name); box.setAttribute('aria-label', d.name);
+    const text = OPS[op].text;
+    input.value = text && opOf(k) === op && (sel[k] || []).length === 1 ? sel[k][0] : ''; input.placeholder = text ? 'Any part of the text' : 'Search'; if (op === 'starts') input.placeholder = 'First letters'; input.setAttribute('aria-label', text ? word : 'Search ' + d.name); box.setAttribute('aria-label', d.name);
     draw(); place(); box.scrollTop = 0;
-    const none = !d.values.length && !opts.length; input.parentElement.hidden = none; pop.querySelector('.rd-fm-unit').hidden = none;
+    const none = !text && !d.values.length && !opts.length; input.parentElement.hidden = none; pop.querySelector('.rd-fm-unit').hidden = none;
     if (none) empty.textContent = 'No data for this period';
-    if (touch.matches || none) back.focus({ preventScroll: true }); else input.focus({ preventScroll: true });   // on a phone the field would raise the keyboard
+    if (!text && touch.matches || none) back.focus({ preventScroll: true }); else { input.focus({ preventScroll: true }); input.select(); }   // on a phone the field would raise the keyboard
   };
   const draw = () => {
     const d = D[dim], q = input.value.trim().toLowerCase();
-    const extra = (sel[dim] || []).filter(v => !d.values.some(o => o.v === v)).map(v => find(dim, v));   // came with the address, no visits
+    const text = OPS[mode].text, extra = (!text && opOf(dim) === mode && sel[dim] || []).filter(v => !d.values.some(o => o.v === v)).map(v => find(dim, v));   // came with the address, no visits
     opts = [...d.values, ...extra].filter(o => !q || (o.name + ' ' + o.v).toLowerCase().includes(q));
+    if (text && q) {   // the first row is the typed text itself, then the values it touches
+      const v = input.value.trim(), sum = d.values.reduce((a, o) => a + (hit(mode, [v], o.v) ? o.n : 0), 0);
+      opts = [{ v, name: `${OPS[mode].word[0].toUpperCase() + OPS[mode].word.slice(1)} “${v}”`, n: sum, typed: true }, ...d.values.filter(o => hit(mode === 'starts' ? 'starts' : 'contains', [v], o.v) && o.v.toLowerCase() !== q)];
+    }
     act = 0;
     box.innerHTML = opts.map((o, i) => {
-      const [pre, slug] = dim === 'page' ? pathHtml(o.v) : ['', o.name];
-      const name = dim === 'page' ? `<span class="rd-fm-path" title="${esc(o.v)}">${pre ? `<span class="rd-pre">${esc(pre)}</span>` : ''}<span class="rd-slug">${esc(slug)}</span></span>` : `${o.flag ? `<span aria-hidden="true">${o.flag}</span>` : ''}<span class="rd-fm-t" title="${esc(o.name)}">${esc(o.name)}</span>`;
-      return `<div class="rd-fm-opt" role="option" id="rd-fm-o${i}" aria-selected="${has(dim, o.v)}" aria-label="${esc(o.name)}, ${nf.format(o.n)} ${o.n === 1 ? d.unit.toLowerCase().slice(0, -1) : d.unit.toLowerCase()}">${`<span class="rd-fm-name">${name}</span>`}${I_OK}<span class="rd-fm-n">${nf.format(o.n)}</span></div>`;
+      const [pre, slug] = dim === 'page' && !o.typed ? pathHtml(o.v) : ['', o.name];
+      const name = dim === 'page' && !o.typed ? `<span class="rd-fm-path" title="${esc(o.v)}">${pre ? `<span class="rd-pre">${esc(pre)}</span>` : ''}<span class="rd-slug">${esc(slug)}</span></span>` : `${o.flag ? `<span aria-hidden="true">${o.flag}</span>` : ''}<span class="rd-fm-t" title="${esc(o.name)}">${esc(o.name)}</span>`;
+      return `<div class="rd-fm-opt" role="option" id="rd-fm-o${i}" aria-selected="${opOf(dim) === mode && !!sel[dim] && sel[dim].includes(o.v)}" aria-label="${esc(o.name)}, ${nf.format(o.n)} ${o.n === 1 ? d.unit.toLowerCase().slice(0, -1) : d.unit.toLowerCase()}">${`<span class="rd-fm-name">${name}</span>`}${I_OK}<span class="rd-fm-n">${nf.format(o.n)}</span></div>`;
     }).join('');
     box.hidden = !opts.length; empty.textContent = opts.length ? '' : 'Nothing found'; empty.hidden = !!opts.length;
     mark(0);
@@ -4234,8 +4276,11 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     if (box.children[i]) { input.setAttribute('aria-activedescendant', 'rd-fm-o' + i); if (scroll) box.children[i].scrollIntoView({ block: 'nearest' }); }
     else input.removeAttribute('aria-activedescendant');
   };
-  const pick = i => { const o = opts[i]; if (!o) return; const k = dim; close(); toggle(k, o.v); btn.focus({ preventScroll: true }); };
-  const open = (k, anchor) => { from = anchor; pop.hidden = false; document.documentElement.classList.add('rd-fm-on'); pop.classList.remove('rd-fm--kb'); btn.setAttribute('aria-expanded', anchor === btn); k ? showVals(k) : showDims(); };
+  const pick = i => { const o = opts[i]; if (!o) return; const k = dim, op = mode, same = opOf(k) === op && sel[k] || [], on = same.includes(o.v); close();
+    const next = OPS[op].text ? [o.v] : on ? same.filter(x => x !== o.v) : [...same, o.v];   // a typed text replaces the one before
+    if (!(OPS[op].text && on && same.length === 1)) set({ ...sel, [k]: next }, `Filter ${next.length < same.length ? 'removed' : 'added'}: ${D[k].name} ${OPS[op].word} ${find(k, o.v).name}`, { ...ops, [k]: op });
+    btn.focus({ preventScroll: true }); };
+  const open = (k, anchor, op) => { closeOps(); from = anchor; pop.hidden = false; document.documentElement.classList.add('rd-fm-on'); pop.classList.remove('rd-fm--kb'); btn.setAttribute('aria-expanded', anchor === btn); k ? showVals(k, op) : showDims(); };
   function close(focus) { if (pop.hidden) return; pop.hidden = true; document.documentElement.classList.remove('rd-fm-on'); btn.setAttribute('aria-expanded', 'false'); if (focus) (from.isConnected ? from : btn).focus({ preventScroll: true }); }
 
   btn.addEventListener('click', () => pop.hidden || from !== btn ? open(null, btn) : close(true));
@@ -4280,6 +4325,40 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   pop.addEventListener('focusout', e => { const to = e.relatedTarget; if (to && !pop.contains(to) && !from.contains(to)) close(); });
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !from.contains(e.target)) close(); });
   addEventListener('resize', () => { if (!pop.hidden) place(); });
+
+  /* ---------- operator: the icon at the start of a chip ---------- */
+  const opm = document.createElement('div'); opm.className = 'rd-fm rd-fm--ops'; opm.hidden = true; opm.setAttribute('role', 'menu'); home.append(opm);
+  let opFrom = null, opK = null;
+  const chipOf = k => chips.querySelector(`[data-dim="${k}"]`);
+  function closeOps(focus) { if (opm.hidden) return; opm.hidden = true; opFrom.setAttribute('aria-expanded', 'false'); if (focus && opFrom.isConnected) opFrom.focus({ preventScroll: true }); }
+  const openOps = (k, anchor) => {
+    close(); closeOps(); opK = k; opFrom = anchor; anchor.setAttribute('aria-expanded', 'true');
+    opm.setAttribute('aria-label', D[k].name + ' condition');
+    opm.innerHTML = opsFor(k).map(o => `<button type="button" role="menuitemradio" tabindex="-1" class="rd-fm-item" data-op="${o}" aria-checked="${o === opOf(k)}">${OPS[o].icon}<span>${OPS[o].word}</span>${I_OK}</button>`).join('');
+    opm.hidden = false; place(opm, anchor); opm.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+  };
+  const setOp = op => {
+    const k = opK, was = opOf(k); closeOps(true); if (op === was) return;
+    const known = sel[k].filter(v => D[k].values.some(o => o.v === v));
+    // a piece of text is not a value: "contains blog" cannot turn into "is blog", so the list asks which one
+    if (OPS[was].text && !OPS[op].text && !known.length) return open(k, chipOf(k).querySelector('.rd-chip-text'), op);
+    set({ ...sel, [k]: OPS[was].text && !OPS[op].text ? known : sel[k] }, `${D[k].name} ${OPS[op].word}`, { ...ops, [k]: op });
+    const c = chipOf(k); c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (OPS[op].text && !OPS[was].text) open(k, c.querySelector('.rd-chip-text'));   // applied already; the text is ready to be shortened
+    else c.querySelector('.rd-chip-op').focus({ preventScroll: true });
+  };
+  opm.addEventListener('click', e => { const b = e.target.closest('.rd-fm-item'); if (b) setOp(b.dataset.op); });
+  opm.addEventListener('pointermove', e => { const b = e.target.closest('.rd-fm-item'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });
+  opm.addEventListener('keydown', e => {
+    const all = [...opm.children], n = all.length, i = all.indexOf(document.activeElement);
+    const to = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); all[to].focus({ preventScroll: true }); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeOps(true); }
+    else if (e.key === 'Tab') closeOps(true);
+  });
+  opm.addEventListener('focusout', e => { const to = e.relatedTarget; if (to && !opm.contains(to) && !opFrom.contains(to)) closeOps(); });
+  document.addEventListener('pointerdown', e => { if (!opm.hidden && !opm.contains(e.target) && !opFrom.contains(e.target)) closeOps(); });
+  addEventListener('resize', () => { if (!opm.hidden) place(opm, opFrom); });
 
   sel = read();
   document.fonts.ready.then(() => window.rdFitPaths && rdFitPaths(pages));
