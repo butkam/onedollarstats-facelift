@@ -3970,6 +3970,10 @@ html.rd-fm-on.rd-keys .rd-keycap--at:not(.rd-fm *){opacity:0}   /* while the men
 
 /* chips: the words open the list of values, the cross removes the filter */
 .rd-f{flex:0 1 auto;max-width:300px}
+/* Insights */
+.rd-insights .left>.relative:has(>.filters-button),.rd-insights .rd-chips{display:none!important}
+.rd-f-note{align-self:center;margin:0 0 0 4px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
+.rd-f-note[hidden]{display:none}
 /* the condition: "is" stays quiet, any other one is as dark as the text */
 .rd-chip-op{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-left:-7px;padding:0;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);cursor:pointer}
 .rd-chip-op.rd-on .rd-icon{color:var(--g-text)}
@@ -4006,6 +4010,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   .rd-fm-search{height:44px}
   .rd-fm-search input{font-size:16px}   /* below 16px iOS zooms the page in */
   .rd-fm.rd-fm--ops{width:200px}
+  .rd-f-note{margin:0}
   .rd-chip-op{width:32px;height:32px;margin-left:-11px}button.rd-chip-text{padding-left:0}
   .rd-fm-back{height:40px}.rd-fm-top{height:40px}
 }
@@ -4187,8 +4192,22 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
       const g = document.createElement('div'); g.className = 'rd-f-last'; g.append(chips.lastElementChild, b); chips.append(g);
     }
   }
+  /* Insights does not use filters: the button and the chips give way to a line that says so, and the numbers below are
+     the full ones. The filters themselves stay, in the address too, and are back on Overview. */
+  const tabsBar = document.querySelector('.tabs.svelte-1ymebfv'), insTab = tabsBar.querySelectorAll('.tab-link')[1];
+  const note = document.createElement('p'); note.className = 'rd-f-note'; note.textContent = 'Filters don’t apply to Insights'; chips.after(note);
+  let insights = false;
+  new MutationObserver(() => {
+    const on = insTab.classList.contains('tab-link--active'); if (on === insights) return;
+    insights = on; document.documentElement.classList.toggle('rd-insights', on); close(); closeOps(); paint();
+    say.textContent = on && Object.keys(sel).length ? note.textContent : '';
+  }).observe(insTab, { attributes: true, attributeFilter: ['class'] });
   function paint() {
-    paintChips();
+    paintChips(); note.hidden = !insights || !Object.keys(sel).length;
+    const kept = sel; if (insights) sel = {};
+    paintCards(); sel = kept;
+  }
+  function paintCards() {
     narrow(pages, 'page'); narrow(refs, 'referrer'); narrow(dev, 'browser');
     loc._rdNarrow(ok); utm._rdNarrow(ok);
     isEmpty = noData();
@@ -4287,10 +4306,11 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   btn.addEventListener('click', () => pop.hidden || from !== btn ? open(null, btn) : close(true));
   btn.insertAdjacentHTML('beforeend', I_DOWN.replace('rd-icon', 'rd-icon rd-chev'));
   rdKeys.add(btn, 'F', btn, () => {
+    if (insights) return;
     const period = document.querySelector('.dropdown-btn.svelte-1tgpkal[aria-expanded="true"]'); if (period) period.click();
     open(null, btn);
   });
-  rdKeys.set('X', () => { const k = Object.keys(sel).filter(x => sel[x].length); if (k.length) k.length === 1 ? remove(k[0]) : clear(); });
+  rdKeys.set('X', () => { if (insights) return; const k = Object.keys(sel).filter(x => sel[x].length); if (k.length) k.length === 1 ? remove(k[0]) : clear(); });
   btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && pop.hidden) { e.preventDefault(); open(null, btn); } });
   dims.addEventListener('click', e => { const b = e.target.closest('.rd-fm-item'); if (b) go(b.dataset.k); });
   dims.addEventListener('pointermove', e => { const b = e.target.closest('.rd-fm-item'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });   // one highlight, shared by mouse and arrows
