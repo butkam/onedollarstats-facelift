@@ -704,7 +704,7 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
   /* The five KPI tiles, in their order; a click on a tile puts its series here. One value a day, 29 Oct – 11 Nov.
      Only Page Views is real. The snapshot has no daily values for the other four: they are made up, but add up to the number in
      the tile (Visits 567, Visitors 371) or average to it, weighted by visits (Visit Duration 182 s, Bounce Rate 24%). */
-  const whole = v => Math.round(v).toLocaleString('en-US'), clock = v => (v = Math.round(v), v < 60 ? v + 's' : Math.floor(v / 60) + 'm ' + v % 60 + 's');
+  const whole = v => (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('en-US'), clock = v => (v = Math.round(v), v < 60 ? v + 's' : Math.floor(v / 60) + 'm ' + v % 60 + 's');
   const METRICS = [
     { name: 'Page Views', caption: 'Page views per day', unit: 'views', sum: true, fmt: whole, ticks: [0, 50, 100, 150, 200], vals: [57,206,220,177,79,134,194,164,123,108,147,161,163,62] },
     { name: 'Visits', caption: 'Visits per day', unit: 'visits', sum: true, fmt: whole, ticks: [0, 10, 20, 30, 40, 50], vals: [24,47,54,48,33,38,44,49,42,34,40,51,47,16] },
@@ -726,7 +726,7 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
   const fullAvg = () => {
     const w = METRICS[metric].sum ? vals.map(() => 1) : METRICS[1].vals;
     let a = 0, b = 0; for (let i = 0; i < n - 1; i++) { a += vals[i] * w[i]; b += w[i]; }
-    return a / b;
+    return b ? a / b : null;
   };
   // the previous period's daily average, from the number under the tile's value (the tiles are filled in by a later script)
   const parse = s => { const m = /(\d+)m/.exec(s), x = /(\d+)s/.exec(s); return m || x ? (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0) : parseFloat(s.replace(/,/g, '')); };
@@ -739,6 +739,7 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
   const prevVals = () => { const a = prevAvgNow(); return document.documentElement.classList.contains('rd-compare') && a ? SHAPE.map(v => Math.round(v * a * n / 1376)) : null; };
   const fmtWd = new Intl.DateTimeFormat('en-GB', { weekday: 'narrow', timeZone: 'UTC' });
   const fmtMon = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+  document.addEventListener('rd-data', () => { vals = METRICS[metric].vals; render(); });   // a filter changed the numbers (redesign-visits)
   window.rdChart = { METRICS, first, mode: () => mode, metric: () => metric,
     set: i => { if (i === metric || !METRICS[i]) return; metric = i; vals = METRICS[i].vals; fmtV = METRICS[i].fmt; render(); document.dispatchEvent(new Event('rd-metric')); } };
 
@@ -762,10 +763,10 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
     svg.dataset.mode = mode;
     // y: a zero baseline, plus a range frame — the spine runs only from the lowest to the highest day and is labelled there
     const lo = Math.min(...vals), hi = Math.max(...vals), pv = prevVals(), avg = fullAvg(), was = pv ? null : prevAvgNow();
-    MAX = Math.max(hi, was || 0, ...(pv || []));   // the previous period can be above this one
+    MAX = Math.max(hi, was || 0, ...(pv || [])) || 1;   // the previous period can be above this one
     el('line', { x1: 0, x2: PW, y1: H, y2: H, class: 'rd-axis' });
     el('line', { x1: -4, x2: -4, y1: Y(lo), y2: Y(hi), class: 'rd-axis' });
-    [0, lo, hi].forEach(v => txt(v ? fmtV(v) : 0, { x: -10, y: Y(v) + 4, 'text-anchor': 'end', class: 'left-text svelte-1femmya rd-num' }));
+    [0, lo, hi].filter((v, i) => i !== 1 || (H - Y(v) > 14 && Y(v) - Y(hi) > 14)).forEach(v => txt(v ? fmtV(v) : 0, { x: -10, y: Y(v) + 4, 'text-anchor': 'end', class: 'left-text svelte-1femmya rd-num' }));
     // reference lines: average of full days and the previous period's daily average
     // (their labels are placed on the chart at the end, where neither the line nor other labels are)
     const refs = [[avg, narrow ? 'avg' : 'avg, full days', ''], [was, narrow ? 'prev' : 'prev. 14 days', '']].filter(r => r[0] != null);
@@ -811,8 +812,8 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
     const drop = i => i < 0 || i >= n ? Infinity : Y(vals[i]) - Y(hi);
     const onLeft = line && iHi > 0 && drop(iHi - 1) > drop(iHi + 1) && cx(iHi) > 60, fall = drop(onLeft ? iHi - 1 : iHi + 1) * 20 / step;
     txt(fmtV(hi), line ? { x: cx(iHi) + (onLeft ? -8 : 8), y: Y(hi) + 4 - Math.max(0, Math.min(6, 10 - fall)), 'text-anchor': onLeft ? 'end' : 'start', class: 'rd-lbl rd-num' } : { x: cx(iHi), y: Y(hi) - 6, 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
-    txt(fmtV(vals[iLo]), { x: cx(iLo), y: Math.max(Y(vals[iLo]), pv ? Y(pv[iLo]) : 0) + 20,   /* below both lines */ 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
-    txt(`<tspan class="rd-num">${fmtV(vals[n - 1])}</tspan> <tspan class="rd-lbl-s">so far today</tspan>`, { x: PW - (line ? 2 : 4), y: Y(vals[n - 1]) + (line && vals[n - 1] > vals[n - 2] ? -12 : 22), 'text-anchor': 'end', class: 'rd-lbl' });
+    if (vals[iLo]) txt(fmtV(vals[iLo]), { x: cx(iLo), y: (y => y > H - 24 ? Math.min(Y(vals[iLo]), pv ? Y(pv[iLo]) : H) - 10 : y + 20)(Math.max(Y(vals[iLo]), pv ? Y(pv[iLo]) : 0)),   /* below both lines */ 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
+    txt(`<tspan class="rd-num">${fmtV(vals[n - 1])}</tspan> <tspan class="rd-lbl-s">so far today</tspan>`, { x: PW - (line ? 2 : 4), y: Y(vals[n - 1]) + ((line && vals[n - 1] > vals[n - 2]) || Y(vals[n - 1]) > H - 26 ? -12 : 22), 'text-anchor': 'end', class: 'rd-lbl' });
     // reference labels on the chart: try spots along each line, above and below it, keep the one furthest from the data
     const sy = x => {   // the series' y at pixel x
       if (mode === 'step') { const i = Math.min(n - 1, Math.max(0, Math.floor(x / slot))); return Y(vals[i]); }
@@ -1166,8 +1167,8 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
     render('country');
     // the country filter (redesign-filters)
     loc._rdCountries = ALL.map(d => ({ v: d.cc, name: d.name, flag: flag(d.cc), n: d.v }));
-    loc._rdNarrow = ok => {
-      data = ALL.filter(d => ok('country', d.cc));
+    loc._rdNarrow = n => {   // visits by country, or nothing for all of them
+      data = n ? ALL.map(d => ({ ...d, v: n[d.cc] || 0 })).filter(d => d.v).sort((a, b) => b.v - a.v) : ALL;
       total = data.reduce((s, d) => s + d.v, 0); conts = byCont();
       if (cur !== 'live') render(cur);
     };
@@ -1187,10 +1188,11 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
       const v = [...r.querySelectorAll('.rd-val')].map(e => e.textContent.trim());
       return { name: r.querySelector('.rd-name').textContent, cr: v[0], u: num(v[1]), t: num(v[2]) };
     });
-    const max = Math.max(...rows.map(r => Math.max(r.t, r.u)));
     ev.querySelector('.rd-head').outerHTML = `<div class="rd-head rd-dots"><span>Event</span><span class="rd-vals"><span class="rd-share rd-col-cr">CR</span><span class="rd-val">Unique</span><span class="rd-val">Total</span><span class="rd-share rd-pv">Per visitor</span></span>${key('Unique visitors', 'Total events')}</div>`;
-    ev.querySelector('.bar-chart').innerHTML = rows.map(r =>
-      `<div class="rd-row rd-dots"><span class="rd-name">${esc(r.name).replace(/_/g, '_<wbr>')}</span><span class="rd-vals"><span class="rd-share rd-col-cr">${r.cr.replace(/(\.\d)\d%$/, '$1%')}</span><span class="rd-val">${nf.format(r.u)}</span><span class="rd-val">${nf.format(r.t)}</span><span class="rd-share rd-pv">${x(r.t / r.u)}</span></span>${plot(r.u, r.t, max)}</div>`).join('');
+    ev._rdRows = rows;
+    ev._rdDraw = rows => { const max = Math.max(...rows.map(r => Math.max(r.t, r.u))); ev.querySelector('.bar-chart').innerHTML = rows.map(r =>
+      `<div class="rd-row rd-dots"><span class="rd-name">${esc(r.name).replace(/_/g, '_<wbr>')}</span><span class="rd-vals"><span class="rd-share rd-col-cr">${r.cr.replace(/(\.\d)\d%$/, '$1%')}</span><span class="rd-val">${nf.format(r.u)}</span><span class="rd-val">${nf.format(r.t)}</span><span class="rd-share rd-pv">${x(r.t / r.u)}</span></span>${plot(r.u, r.t, max)}</div>`).join(''); };
+    ev._rdDraw(rows);
   }
 
   // 6. UTM: Source › Medium › Campaign path, any set of levels picked by the control, same dot plot
@@ -1324,7 +1326,8 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
     });
     render();
     utm._rdValues = i => Object.entries(base.reduce((m, r) => { if (r.path[i] !== '—') m[r.path[i]] = (m[r.path[i]] || 0) + r.t; return m; }, {})).map(([v, n]) => ({ v, n }));
-    utm._rdNarrow = ok => { rowsNow = base.filter(r => NAMES.every((k, i) => ok(k, r.path[i] === '—' ? '' : r.path[i]))); render(); };
+    utm._rdBase = base;
+    utm._rdNarrow = n => { rowsNow = n ? base.map((r, i) => ({ ...r, ...n[i] })).filter(r => r.t) : base; render(); };   // n: unique and total for each row
   }
 })();
 </script>
@@ -1428,12 +1431,13 @@ html[data-theme="dark"] dialog.rd-zoom::backdrop{background:rgba(0,0,0,.6)}
     const full = card._rdFull ? card._rdFull() : null;
     const foot = card.querySelector('.rd-foot');
     const footHtml = full ? full.foot : foot ? foot.outerHTML.replace(/^<div class="rd-foot">|<\/div>$/g, '') : '';
-    const partial = !full && foot && foot.querySelector('.rd-row--other');   // the snapshot kept only the top rows
+    const partial = !full && foot && foot.querySelector('.rd-row--other:not(.rd-out)');   // the snapshot kept only the top rows
     body.innerHTML = '';
     body.classList.toggle('rd-ofknown', card.classList.contains('rd-ofknown'));   // wider share column for "Of known"
     body.append(head.cloneNode(true));
     const l = document.createElement('div'); l.className = 'rd-zoom-list'; l.style.rowGap = getComputedStyle(list).rowGap;
     l.innerHTML = full ? full.rows : list.innerHTML;
+    l.querySelectorAll('.rd-out').forEach(r => r.remove());   // filtered out in the card
     body.append(l);
     body.insertAdjacentHTML('beforeend', '<p class="rd-zoom-empty" hidden>Nothing matches your search</p>');
     if (footHtml) body.insertAdjacentHTML('beforeend', `<div class="rd-foot">${footHtml}</div>`);
@@ -1520,34 +1524,36 @@ html[data-theme="dark"] .rd-plot:before{background:color-mix(in srgb,var(--g-tex
   const nf = new Intl.NumberFormat('en-US');
   const num = s => { const m = /(\d+)m/.exec(s), x = /(\d+)s/.exec(s); return m || x ? (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0) : parseFloat(s.replace(/,/g, '')); };
   const UP = '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>', DOWN = '<path d="m7 7 10 10"/><path d="M17 7v10H7"/>';
-  document.querySelectorAll('.data-card.svelte-1m58wzk').forEach((card, i) => {
+  const tile = (card, was) => {
     const v = card.querySelector('.card-value'), d = card.querySelector('.rd-delta');
-    if (!v || !d || card.querySelector('.rd-was')) return;
-    const val = v.textContent.trim(), was = set[i], now = num(val), before = was ? num(was) : 0;
-    const p = document.createElement('p');
-    p.className = 'rd-was';
-    const icon = d.querySelector('.rd-icon'), out = d.querySelector('span');
+    if (!v || !d) return;
+    const val = v.firstChild.data.trim(), now = num(val), before = was ? num(was) : 0;
+    let p = card.querySelector('.rd-was'); if (!p) { p = document.createElement('p'); p.className = 'rd-was'; card.append(p); }
+    const icon = card._rdIcon || (card._rdIcon = d.querySelector('.rd-icon')), out = d.querySelector('span');
     if (!before) {   // no earlier data, or it was zero: a percentage would mean nothing
       icon.remove(); out.textContent = '—';
       d.classList.remove('rd-good'); d.classList.add('rd-none');
       d.title = 'No data for the previous 14 days';
       d.setAttribute('aria-hidden', 'true'); d.removeAttribute('aria-label');
-      p.textContent = 'no earlier data';
+      p.textContent = 'no earlier data'; if (/^Previous/.test(card.dataset.tip || '')) delete card.dataset.tip;
     } else {
       const pp = /%$/.test(val), diff = now - before, up = diff > 0;
       const amount = nf.format(Math.round(Math.abs(pp ? diff : diff / before * 100)));
       const lowerIsBetter = /bounce/i.test(card.textContent);
+      d.prepend(icon); d.classList.remove('rd-none'); d.removeAttribute('aria-hidden');
+      icon.style.display = diff ? '' : 'none';
       icon.innerHTML = up ? UP : DOWN;
       out.textContent = amount + (pp ? ' pp' : '%');
       d.classList.toggle('rd-good', diff !== 0 && up !== lowerIsBetter);
-      d.setAttribute('aria-label', (up ? 'up ' : 'down ') + amount + (pp ? ' percentage points' : '%') + ' versus previous 14 days');
+      d.setAttribute('aria-label', (diff ? up ? 'up ' : 'down ' : 'unchanged, ') + amount + (pp ? ' percentage points' : '%') + ' versus previous 14 days');
       // just the number, in grey; the tile's tooltip says what it is
       p.innerHTML = '<span class="rd-sr">previous 14 days: </span><b>' + was + '</b>';
       card.dataset.tip = 'Previous 14 days, 15–28 Oct: ' + was;
       d.removeAttribute('title');
     }
-    card.append(p);
-  });
+  };
+  document.querySelectorAll('.data-card.svelte-1m58wzk').forEach((card, i) => { if (!card.querySelector('.rd-was')) tile(card, set[i]); });
+  window.rdKpi = { tile, was: set, num };
 })();
 </script>
 <style id="redesign-paths-style">
@@ -3305,7 +3311,7 @@ nav[aria-label="Footer"] li>a{display:block}
       box.innerHTML = `<table><caption>${m.caption}</caption><thead><tr><th scope="col">Day</th><th scope="col">${m.name}</th></tr></thead><tbody>` +
         m.vals.map((v, i) => `<tr><th scope="row">${f.format(c.first + i * 864e5)}</th><td>${m.fmt(v)}</td></tr>`).join('') + '</tbody></table>';
     };
-    fill(); document.addEventListener('rd-metric', fill);
+    fill(); document.addEventListener('rd-metric', fill); document.addEventListener('rd-data', fill);
     svg.parentElement.after(box);
   }
   const foot = document.querySelector('nav[aria-label="Footer"]');
@@ -3565,18 +3571,18 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
 // A sparkline for each KPI tile, one point a day, 29 Oct – 11 Nov.
 // The series are the main chart's own (see redesign-hover).
 (() => {
-  const DAYS = window.rdChart ? window.rdChart.METRICS.map(m => m.vals) : [];
+  const SERIES = window.rdChart ? window.rdChart.METRICS : [];
   const num = s => { const m = /(\d+)m/.exec(s), x = /(\d+)s/.exec(s); return m || x ? (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0) : parseFloat(s.replace(/,/g, '')); };
   const text = (v, i) => i === 3 ? Math.floor(v / 60) + 'm ' + v % 60 + 's' : i === 4 ? v + '%' : String(v);
   document.querySelectorAll('.data-card.svelte-1m58wzk').forEach((card, i) => {
-    const vals = DAYS[i]; if (!vals || !vals.length) return;
+    if (!SERIES[i]) return;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'rd-kspark'); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'By day: lowest ' + text(Math.min(...vals), i) + ', highest ' + text(Math.max(...vals), i));
     card.append(svg);
     // sums are compared as a daily average, duration and bounce rate as they are
-    const was = card.querySelector('.rd-was b'), prev = was ? num(was.textContent) / (i < 3 ? vals.length : 1) : null;
     const draw = () => {
+      const vals = SERIES[i].vals, was = card.querySelector('.rd-was b'), prev = was ? num(was.textContent) / (i < 3 ? vals.length : 1) : null;
+      svg.setAttribute('aria-label', 'By day: lowest ' + text(Math.min(...vals), i) + ', highest ' + text(Math.max(...vals), i));
       const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
       const all = prev == null ? vals : [...vals, prev], lo = Math.min(...all), hi = Math.max(...all), r = 2, n = vals.length;
       const X = k => (1 + k * (W - r - 1.6) / (n - 1)).toFixed(1), Y = v => (H - 3 - (v - lo) / (hi - lo || 1) * (H - 6)).toFixed(1);
@@ -3586,7 +3592,7 @@ html{--rd-c:11px;--rd-c-in:9px;--rd-c-x:7px;--rd-c-card:16px}
         `<path d="M${pts.slice(0, -1).join('L')}"/><path class="rd-ks-now" d="M${pts.slice(-2).join('L')}"/>` +
         `<circle cx="${X(n - 1)}" cy="${Y(vals[n - 1])}" r="${r}"/>`;
     };
-    new ResizeObserver(draw).observe(svg);
+    new ResizeObserver(draw).observe(svg); document.addEventListener('rd-data', draw);
   });
 })();
 </script>
@@ -3888,6 +3894,117 @@ html.rd-keys:not(.rd-fm-on) .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibi
   document.addEventListener('visibilitychange', hide);
 })();
 </script>
+<script id="redesign-visits">
+/* Dec 30 — one set of visits behind every number, so that a filter changes the whole page.
+   The snapshot has only totals: so many visits from Poland, so many from Chrome, but not how many from Poland in Chrome.
+   Here 567 visits are put together so that every total is exactly the one on the page (views by day and by page, visits by
+   country, browser and campaign, visitors by event). Who did what in combination is made up. The random numbers have a
+   fixed seed, so the same filter always gives the same result. */
+window.rdVisits = (() => {
+  const chart = window.rdChart, M = chart.METRICS, BASE = M.map(m => m.vals), days = BASE[0].length;
+  const card = c => document.querySelector('.chart-wrapper.' + c), nf = new Intl.NumberFormat('en-US');
+  const num = t => +String(t).replace(/[^\d.]/g, '') || 0, sum = a => a.reduce((x, y) => x + y, 0);
+  const share = (a, b) => { const v = b ? a / b * 100 : 0; return (v >= 99.95 ? '100' : v.toFixed(1).replace(/\.0$/, '')) + '%'; };
+  const pages = card('svelte-qzc4p1'), refs = card('svelte-g18gjr'), loc = card('svelte-hldn5q'), dev = card('svelte-gks89u'), utm = card('svelte-72fyes'), ev = card('svelte-to2xyr');
+  let seed = 20261111;
+  const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const bag = (pairs, size, rest) => { const a = pairs.flatMap(([v, n]) => Array(n).fill(v)); while (a.length < size) a.push(rest); return mix(a); };
+  const listOf = (c, name) => [...c.querySelectorAll('.bar-chart > .rd-row')].map(el => ({ el, v: name(el), n: num(el.querySelector('.rd-val').textContent) }));
+  const PAGES = listOf(pages, el => el.querySelector('.rd-name').dataset.path), BROWSERS = listOf(dev, el => el.querySelector('.rd-name').textContent.trim()), REF = listOf(refs, el => el.querySelector('.rd-name').textContent.trim());
+  const UTM = utm._rdBase, KINDS = ['source', 'medium', 'campaign', 'content', 'term'];
+
+  /* ---------- the visits ---------- */
+  const N = sum(BASE[1]);
+  // system and device go with the browser; made up, only for the visits whose browser is known
+  const TECH = [['Chrome', 'macOS', 'Desktop', 29], ['Chrome', 'Windows', 'Desktop', 17], ['Chrome', 'Android', 'Mobile', 7], ['Safari', 'macOS', 'Desktop', 5], ['Edge', 'Windows', 'Desktop', 2], ['Mobile Safari', 'iOS', 'Mobile', 14], ['Mobile Safari', 'iOS', 'Tablet', 2]];
+  const country = bag(loc._rdCountries.map(d => [d.v, d.n]), N, ''), tech = bag(TECH.map(t => [t, t[3]]), N, ['', '', '']), tag = bag(UTM.map((r, i) => [i, r.t]), N, -1), path = bag(PAGES.map(r => [r.v, r.n]), sum(BASE[0]), '');
+  const visits = []; let at = 0;
+  BASE[1].forEach((count, day) => {
+    const own = country.slice(visits.length, visits.length + count).map((cc, i) => {
+      const [browser, os, device] = tech[visits.length + i], u = tag[visits.length + i], way = u < 0 ? [] : UTM[u].path;
+      return { day, country: cc, browser, os, device, tag: u, referrer: REF[0].v, pages: [], events: {}, ...Object.fromEntries(KINDS.map((k, j) => [k, way[j] && way[j] !== '—' ? way[j] : ''])) };
+    });
+    // a visitor is counted anew each day, as in the product; the spare visits are second ones by someone from the same country
+    let spare = count - BASE[2][day];
+    own.forEach((v, i) => { const twin = spare > 0 && own.slice(0, i).find(x => x.country === v.country); v.who = twin ? twin.who : day + ':' + i; if (twin) spare--; });
+    for (let i = count - 1; spare > 0 && i > 0; i--) if (own[i].who === day + ':' + i && !own.some((x, j) => j !== i && x.who === own[i].who)) { own[i].who = own[0].who; spare--; }
+    // views: one for a visit that bounced, two or more for the rest
+    const bounced = Math.round(count * BASE[4][day] / 100), order = mix([...own]), rest = order.slice(bounced);
+    order.forEach((v, i) => { v.bounce = i < bounced; v.pages.push(path[at++]); if (!v.bounce) v.pages.push(path[at++]); });
+    for (let left = BASE[0][day] - count - rest.length; left > 0; left--) rest[Math.floor(rnd() ** 1.6 * rest.length)].pages.push(path[at++]);
+    const w = rest.map(v => .4 + rnd() + v.pages.length / 6), k = BASE[3][day] * count / sum(w);
+    own.forEach(v => { v.time = 0; }); rest.forEach((v, i) => { v.time = w[i] * k; });
+    visits.push(...own);
+  });
+  const people = [...new Set(visits.map(v => v.who))], byWho = Object.groupBy ? Object.groupBy(visits, v => v.who) : visits.reduce((m, v) => ((m[v.who] = m[v.who] || []).push(v), m), {});
+  ev._rdRows.forEach((r, i) => {
+    const who = mix([...people]).slice(0, r.u), add = w => { const own = byWho[w], v = own[Math.floor(rnd() * own.length)]; v.events[i] = (v.events[i] || 0) + 1; };
+    who.forEach(add); for (let left = r.t - r.u; left > 0; left--) add(who[Math.floor(rnd() ** 1.5 * who.length)]);
+  });
+
+  /* ---------- counting ---------- */
+  const DIMS = ['country', 'browser', 'os', 'device', 'referrer', ...KINDS];
+  const match = ok => visits.map(v => DIMS.every(k => ok(k, v[k])) ? { v, pages: v.pages.filter(p => ok('page', p)) } : null).filter(m => m && m.pages.length);
+  const tally = (list, key, by = () => 1) => list.reduce((m, x) => { const k = key(x); m[k] = (m[k] || 0) + by(x); return m; }, {});
+  const views = m => m.pages.length;
+  const count = (k, ok) => { const m = match(ok); return k === 'page' ? tally(m.flatMap(x => x.pages), p => p) : tally(m, x => x.v[k], k === 'referrer' ? views : undefined); };
+
+  /* ---------- drawing ---------- */
+  const cards = [...document.querySelectorAll('.data-card.svelte-1m58wzk')], FULL = cards.map(c => c.querySelector('.card-value').firstChild.data), WAS = rdKpi.was;
+  const put = (r, n, total, max) => {
+    r.classList.toggle('rd-out', !n);
+    r.querySelector('.rd-val').textContent = nf.format(n);
+    const s = r.querySelector('.rd-share'), b = r.querySelector('.rd-spark i');
+    if (total && s) s.textContent = share(n, total); if (b) b.style.width = (max ? n / max * 100 : 0).toFixed(2) + '%';
+  };
+  const list = (rows, n, total) => {
+    const max = Math.max(...rows.map(r => n[r.v] || 0)), box = rows[0].el.parentElement;
+    rows.forEach(r => put(r.el, n[r.v] || 0, total, max));
+    const next = [...rows].sort((a, b) => (n[b.v] || 0) - (n[a.v] || 0)).map(r => r.el), now = [...box.children].filter(x => next.includes(x));
+    if (next.some((x, i) => x !== now[i])) box.append(...next);   // moving a row takes its focus away, so only when the order changed
+    return max;
+  };
+  const foot = (c, kind) => c.querySelector('.rd-foot .rd-row--' + kind);
+  let last = '';
+  // ok(kind, value) says whether a value passes; no ok: the page as it was. Returns the number of views
+  const draw = (ok, id) => {
+    if (id === last) return drawn; last = id;
+    const m = match(ok || (() => true)), nViews = sum(m.map(views)); drawn = nViews;
+    const day = d => m.filter(x => x.v.day === d), uniq = a => new Set(a.map(x => x.v.who)).size, avg = (a, f) => a.length ? sum(a.map(f)) / a.length : 0;
+    const time = x => x.v.time, out = x => x.v.bounce ? 100 : 0;
+    const series = [a => sum(a.map(views)), a => a.length, uniq, a => Math.round(avg(a, time)), a => Math.round(avg(a, out))];
+    M.forEach((x, i) => { x.vals = ok ? BASE[0].map((_, d) => series[i](day(d))) : BASE[i]; });
+    if (nViews) {
+      const now = [nViews, m.length, uniq(m), avg(m, time), avg(m, out)];
+      // the previous period is made up as well: the same part of its totals, a little more or less
+      let h = 7; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const sway = .75 + ((h >>> 0) % 1000) / 1000 * .6;
+      const whole = [sum(BASE[0]), N, sum(BASE[2]), 182, 24];
+      cards.forEach((c, i) => {
+        const t = c.querySelector('.card-value').firstChild, was = WAS[i];
+        t.data = ok ? M[i].fmt(i < 3 ? now[i] : Math.round(now[i])) : FULL[i];
+        const part = was && ok ? rdKpi.num(was) * now[i] / whole[i] * (i < 3 ? sway : 2 - sway) : 0;
+        rdKpi.tile(c, !ok || !was ? was : i < 3 ? nf.format(Math.round(part)) : i === 3 ? M[3].fmt(part) : Math.round(Math.min(100, part)) + '%');
+      });
+    }
+    const byPage = tally(m.flatMap(x => x.pages), p => p), top = list(PAGES, byPage, nViews);
+    put(foot(pages, 'other'), byPage[''] || 0, nViews, Math.max(top, byPage[''] || 0)); foot(pages, 'total').querySelector('.rd-val').textContent = nf.format(nViews);
+    list(REF, { [REF[0].v]: nViews }, nViews); foot(refs, 'total').querySelector('.rd-val').textContent = nf.format(nViews);
+    const byBrowser = tally(m, x => x.v.browser), unknown = byBrowser[''] || 0;
+    list(BROWSERS, byBrowser, m.length - unknown);
+    foot(dev, 'unknown').classList.toggle('rd-out', !unknown); foot(dev, 'unknown').querySelector('.rd-val').textContent = nf.format(unknown); foot(dev, 'total').querySelector('.rd-val').textContent = nf.format(m.length);
+    loc._rdNarrow(ok && tally(m, x => x.v.country));
+    utm._rdNarrow(ok && UTM.map((_, i) => { const a = m.filter(x => x.v.tag === i); return { u: uniq(a), t: a.length }; }));
+    const all = uniq(m);
+    ev._rdDraw(!ok ? ev._rdRows : ev._rdRows.map((r, i) => { const a = m.filter(x => x.v.events[i]); return { ...r, u: uniq(a), t: sum(a.map(x => x.v.events[i])), cr: (uniq(a) / (all || 1) * 100).toFixed(1) + '%' }; }).filter(r => r.u).sort((a, b) => b.u - a.u));
+    [utm, ev].forEach(c => c.classList.toggle('rd-card-empty', !c.querySelector('.bar-chart').children.length));
+    document.dispatchEvent(new Event('rd-data'));
+    return nViews;
+  };
+  let drawn = sum(BASE[0]);
+  return { draw, count, visits };
+})();
+</script>
 <style id="redesign-filters-style">
 /* Dec 29 — filters: a working menu, one chip per kind of filter, Clear all. State lives in the address. */
 .rd-fm{position:absolute;z-index:110;width:300px;padding:8px;border:1px solid var(--popover-border);border-radius:var(--rd-c);corner-shape:superellipse(1.5);background:var(--popover-background);box-shadow:0 8px 24px var(--rd-shadow);font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text)}
@@ -3956,6 +4073,10 @@ html.rd-keys .rd-fm-item[aria-expanded]>.rd-icon:nth-of-type(2){visibility:hidde
 .rd-nodata .chart-wrapper>div{margin-top:0!important}   /* a leftover wrapper pushed the word down */
 .rd-nodata .chart-wrapper:not(.rd-live-on)>.rd-nd-card{display:block;margin:0 0 auto;padding:8px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
 
+/* one card has nothing under these filters, the others do */
+.rd-card-empty>.rd-head,.rd-card-empty>.bar-chart{display:none!important}
+.rd-card-empty>.rd-nd-card{display:block;margin:0;padding:8px;font:400 14px/20px "IBM Plex Sans",sans-serif;color:var(--g-text-2)}
+.rd-card-empty .rd-zoom-btn{visibility:hidden}
 /* keys: in place of the button's arrow, as in the period button, over the single chip's cross, at the right edge of the menu, after Clear all */
 .filters-button.svelte-1bj1cg5.svelte-1bj1cg5{position:relative;padding-right:8px!important}
 .filters-button>.rd-chev{margin-left:-2px}
@@ -4019,7 +4140,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
 /* Filters. One place holds them (rdFilter); the menu, the chips, the rows and the address all read and write it.
    Address: ?country=PL&country=UA&browser=Chrome. Values of one kind add up (or), different kinds narrow (and).
    Another operator is a suffix of the key: ?country.not=PL, ?page.contains=blog (.excludes, .starts).
-   Every change is a step in the browser history, so Back undoes it. In this prototype a filter narrows its own card only. */
+   Every change is a step in the browser history, so Back undoes it. The numbers come from redesign-visits. */
 (() => {
   const svg = d => `<svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const I_BACK = svg('<path d="m15 18-6-6 6-6"/>'), I_DOWN = svg('<path d="m6 9 6 6 6-6"/>'), I_OK = svg('<path d="M20 6 9 17l-5-5"/>'), I_FIND = svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>');
@@ -4040,7 +4161,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     page: { name: 'Page', icon: icon(0), unit: 'Views', get: fromRows(pages) },
     country: { name: 'Country', icon: icon(1), unit: 'Visits', get: () => loc._rdCountries },
     // no OS or device data in the snapshot: made-up numbers that add up to the 76 visits with a known browser
-    device: { name: 'Device', icon: icon(2), unit: 'Visits', get: () => [{ v: 'Desktop', n: 57 }, { v: 'Mobile', n: 17 }, { v: 'Tablet', n: 2 }] },
+    device: { name: 'Device', icon: icon(2), unit: 'Visits', get: () => [{ v: 'Desktop', n: 53 }, { v: 'Mobile', n: 21 }, { v: 'Tablet', n: 2 }] },
     os: { name: 'Operating system', chip: 'OS', icon: icon(3), unit: 'Visits', get: () => [{ v: 'macOS', n: 34 }, { v: 'Windows', n: 19 }, { v: 'iOS', n: 16 }, { v: 'Android', n: 5 }, { v: 'android', n: 2 }] },
     browser: { name: 'Browser', icon: icon(4), unit: 'Visits', get: fromRows(dev) },
     referrer: { name: 'Referrer', icon: icon(5), unit: 'Views', get: fromRows(refs) },
@@ -4118,40 +4239,23 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   addEventListener('popstate', () => { close(); closeOps(); sel = read(); paint(); });
   window.rdFilter = { has, toggle, clear, get: () => sel, focus: k => { const c = chips.querySelector(`[data-dim="${k}"] .rd-chip-x`); (c || btn).focus({ preventScroll: true }); } };
 
-  /* ---------- cards ---------- */
-  const share = (a, b) => { const v = b ? a / b * 100 : 0; return (v >= 99.95 ? '100' : v.toFixed(1).replace(/\.0$/, '')) + '%'; };
-  const narrow = (c, k) => {
-    const rows = [...c.querySelectorAll('.bar-chart > .rd-row')], foot = c.querySelector('.rd-foot'), total = foot.querySelector('.rd-row--total .rd-val');
-    const at = r => [r.querySelector('.rd-share'), r.querySelector('.rd-spark i')], val = r => num(r.querySelector('.rd-val').textContent);
-    rows.forEach(r => { r._was = r._was || at(r).map((n, i) => i ? n.style.width : n.textContent); });
-    total._was = total._was || total.textContent;
-    const shown = rows.filter(r => ok(k, [...new URLSearchParams(r.dataset.f).values()][0]));
-    const sum = shown.reduce((s, r) => s + val(r), 0), max = Math.max(...shown.map(val));
-    rows.forEach(r => {
-      const [sh, bar] = at(r), on = shown.includes(r);
-      r.classList.toggle('rd-out', !on);
-      sh.textContent = sel[k] && on ? share(val(r), sum) : r._was[0]; bar.style.width = sel[k] && on ? val(r) / max * 100 + '%' : r._was[1];
-    });
-    total.textContent = sel[k] ? nf.format(sum) : total._was;
-    foot.querySelectorAll('.rd-row--other,.rd-row--unknown').forEach(r => r.classList.toggle('rd-out', !!sel[k]));
-  };
+  /* ---------- cards: redesign-visits counts and draws them ---------- */
   /* Nothing matches. A kind of filter is empty when none of its values was seen in the period; then the whole page is
      empty too. When it is known which filter did it, the button removes that one and leaves the rest. */
   const chart = document.querySelector('.chart.svelte-1m58wzk'), nd = document.createElement('section'); nd.className = 'rd-nd'; chart.append(nd);
-  const tiles = [...document.querySelectorAll('.data-card.svelte-1m58wzk .card-value')].map(v => v.firstChild), full = tiles.map(t => t.data);
+  const tiles = [...document.querySelectorAll('.data-card.svelte-1m58wzk .card-value')].map(v => v.firstChild);
   document.querySelectorAll('.chart-wrapper').forEach(c => { const p = document.createElement('p'); p.className = 'rd-nd-card'; p.textContent = 'No data'; c.append(p); });
   // centred between the tiles and the bottom of the card: the chart itself starts lower, under its row of controls
   const strip = document.querySelector('.header.svelte-1m58wzk');
   new ResizeObserver(() => nd.style.setProperty('--rd-nd-top', strip.getBoundingClientRect().bottom - chart.getBoundingClientRect().top + 'px')).observe(chart);
   const phrase = k => `${D[k].name} ${OPS[opOf(k)].word} ${list(sel[k].map(v => find(k, v).name))}`;
-  const noData = () => {
+  const noData = off => {
     const keys = Object.keys(sel), bad = keys.filter(k => {
       const vals = D[k].values, some = vals.some(o => o.n && ok(k, o.v));
       return /not|excludes/.test(opOf(k)) ? !UTM.includes(k) && vals.length && !some : !some;   // visits without a tag pass "is not"
     });
-    const off = bad.length > 0 || (UTM.some(k => sel[k] && !/not|excludes/.test(opOf(k))) && !utm.querySelector('.bar-chart').children.length);
     document.documentElement.classList.toggle('rd-nodata', off);
-    tiles.forEach((t, i) => { t.data = !off ? full[i] : i < 3 ? '0' : '—'; });
+    if (off) tiles.forEach((t, i) => { t.data = i < 3 ? '0' : '—'; });
     nd.innerHTML = '';
     if (!off) return false;
     const one = keys.length === 1, days = document.querySelector('.rd-range-text').textContent.trim();
@@ -4208,9 +4312,8 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     paintCards(); sel = kept;
   }
   function paintCards() {
-    narrow(pages, 'page'); narrow(refs, 'referrer'); narrow(dev, 'browser');
-    loc._rdNarrow(ok); utm._rdNarrow(ok);
-    isEmpty = noData();
+    const on = Object.keys(sel).length;
+    isEmpty = noData(!rdVisits.draw(on ? ok : null, on ? query(sel) : ''));
     [[pages, sel.page], [refs, sel.referrer], [loc, sel.country], [dev, sel.browser], [utm, UTM.some(k => sel[k])]].forEach(([c, on]) => { const z = c.querySelector('.rd-zoom-btn'); if (z) z.disabled = !!on; });
     press(); document.dispatchEvent(new Event('rd-filter'));
   }
@@ -4273,8 +4376,14 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     if (none) empty.textContent = 'No data for this period';
     if (!text && touch.matches || none) back.focus({ preventScroll: true }); else { input.focus({ preventScroll: true }); input.select(); }   // on a phone the field would raise the keyboard
   };
+  // the numbers in a list are what a choice would show: they take the filters of the other kinds into account
+  const live = k => {
+    const others = Object.keys(sel).some(x => x !== k); if (!others) return D[k].values;
+    const n = rdVisits.count(k, (x, v) => x === k || ok(x, v));
+    return D[k].values.map(o => ({ ...o, n: n[o.v] || 0 })).filter(o => o.n || (sel[k] || []).includes(o.v)).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  };
   const draw = () => {
-    const d = D[dim], q = input.value.trim().toLowerCase();
+    const d = { ...D[dim], values: live(dim) }, q = input.value.trim().toLowerCase();
     const text = OPS[mode].text, extra = (!text && opOf(dim) === mode && sel[dim] || []).filter(v => !d.values.some(o => o.v === v)).map(v => find(dim, v));   // came with the address, no visits
     opts = [...d.values, ...extra].filter(o => !q || (o.name + ' ' + o.v).toLowerCase().includes(q));
     if (text && q) {   // the first row is the typed text itself, then the values it touches
@@ -4287,7 +4396,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
       const name = dim === 'page' && !o.typed ? `<span class="rd-fm-path" title="${esc(o.v)}">${pre ? `<span class="rd-pre">${esc(pre)}</span>` : ''}<span class="rd-slug">${esc(slug)}</span></span>` : `${o.flag ? `<span aria-hidden="true">${o.flag}</span>` : ''}<span class="rd-fm-t" title="${esc(o.name)}">${esc(o.name)}</span>`;
       return `<div class="rd-fm-opt" role="option" id="rd-fm-o${i}" aria-selected="${opOf(dim) === mode && !!sel[dim] && sel[dim].includes(o.v)}" aria-label="${esc(o.name)}, ${nf.format(o.n)} ${o.n === 1 ? d.unit.toLowerCase().slice(0, -1) : d.unit.toLowerCase()}">${`<span class="rd-fm-name">${name}</span>`}${I_OK}<span class="rd-fm-n">${nf.format(o.n)}</span></div>`;
     }).join('');
-    box.hidden = !opts.length; empty.textContent = opts.length ? '' : 'Nothing found'; empty.hidden = !!opts.length;
+    box.hidden = !opts.length; empty.textContent = opts.length ? '' : q || !D[dim].values.length ? 'Nothing found' : 'No values under the other filters'; empty.hidden = !!opts.length;
     mark(0);
   };
   const mark = (i, scroll) => {
