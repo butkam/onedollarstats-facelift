@@ -764,12 +764,16 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
     // y: a zero baseline, plus a range frame — the spine runs only from the lowest to the highest day and is labelled there
     const lo = Math.min(...vals), hi = Math.max(...vals), pv = prevVals(), avg = fullAvg(), was = pv ? null : prevAvgNow();
     MAX = Math.max(hi, was || 0, ...(pv || [])) || 1;   // the previous period can be above this one
+    // today's label stands above its point when the line climbs to it; near the top it needs room, or it runs into the controls over the chart
+    const last = vals[n - 1], topToday = last === hi && hi > 0, above = topToday || (mode === 'line' && last > vals[n - 2]);
+    if (above) MAX = Math.max(MAX, last * H / (H - 24));
+    if (mode === 'step') MAX = Math.max(MAX, hi * H / (H - 14));   // here the peak's number stands above its step
     el('line', { x1: 0, x2: PW, y1: H, y2: H, class: 'rd-axis' });
     el('line', { x1: -4, x2: -4, y1: Y(lo), y2: Y(hi), class: 'rd-axis' });
-    [0, lo, hi].filter((v, i) => i !== 1 || (H - Y(v) > 14 && Y(v) - Y(hi) > 14)).forEach(v => txt(v ? fmtV(v) : 0, { x: -10, y: Y(v) + 4, 'text-anchor': 'end', class: 'left-text svelte-1femmya rd-num' }));
+    [0, lo, hi].filter((v, i) => !i || (i === 2 ? v : H - Y(v) > 14 && Y(v) - Y(hi) > 14)).forEach(v => txt(v ? fmtV(v) : 0, { x: -10, y: Y(v) + 4, 'text-anchor': 'end', class: 'left-text svelte-1femmya rd-num' }));
     // reference lines: average of full days and the previous period's daily average
     // (their labels are placed on the chart at the end, where neither the line nor other labels are)
-    const refs = [[avg, narrow ? 'avg' : 'avg, full days', ''], [was, narrow ? 'prev' : 'prev. 14 days', '']].filter(r => r[0] != null);
+    const refs = [[avg, narrow ? 'avg' : 'avg, full days', ''], [was, narrow ? 'prev' : 'prev. 14 days', '']].filter(r => r[0]);   // a zero average is the axis itself
     refs.forEach(([v]) => el('line', { x1: 0, x2: PW, y1: Y(v), y2: Y(v), class: 'rd-ref' }));
     // x: every day (every other on phones) — date, weekday initial, month once
     const every = (mode === 'step' ? slot : step) >= 26 ? 1 : 2;
@@ -811,9 +815,12 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
     // the peak's label stands on the side where the line falls away faster, a little higher if it falls slowly
     const drop = i => i < 0 || i >= n ? Infinity : Y(vals[i]) - Y(hi);
     const onLeft = line && iHi > 0 && drop(iHi - 1) > drop(iHi + 1) && cx(iHi) > 60, fall = drop(onLeft ? iHi - 1 : iHi + 1) * 20 / step;
-    txt(fmtV(hi), line ? { x: cx(iHi) + (onLeft ? -8 : 8), y: Y(hi) + 4 - Math.max(0, Math.min(6, 10 - fall)), 'text-anchor': onLeft ? 'end' : 'start', class: 'rd-lbl rd-num' } : { x: cx(iHi), y: Y(hi) - 6, 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
-    if (vals[iLo]) txt(fmtV(vals[iLo]), { x: cx(iLo), y: (y => y > H - 24 ? Math.min(Y(vals[iLo]), pv ? Y(pv[iLo]) : H) - 10 : y + 20)(Math.max(Y(vals[iLo]), pv ? Y(pv[iLo]) : 0)),   /* below both lines */ 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
-    txt(`<tspan class="rd-num">${fmtV(vals[n - 1])}</tspan> <tspan class="rd-lbl-s">so far today</tspan>`, { x: PW - (line ? 2 : 4), y: Y(vals[n - 1]) + ((line && vals[n - 1] > vals[n - 2]) || Y(vals[n - 1]) > H - 26 ? -12 : 22), 'text-anchor': 'end', class: 'rd-lbl' });
+    const peak = !topToday && hi > 0 && txt(fmtV(hi), line ? { x: cx(iHi) + (onLeft ? -8 : 8), y: Y(hi) + 4 - Math.max(0, Math.min(6, 10 - fall)), 'text-anchor': onLeft ? 'end' : 'start', class: 'rd-lbl rd-num' } : { x: cx(iHi), y: Y(hi) - 6, 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
+    const low = vals[iLo] && txt(fmtV(vals[iLo]), { x: cx(iLo), y: (y => y > H - 24 ? Math.min(Y(vals[iLo]), pv ? Y(pv[iLo]) : H) - 10 : y + 20)(Math.max(Y(vals[iLo]), pv ? Y(pv[iLo]) : 0)),   /* below both lines */ 'text-anchor': 'middle', class: 'rd-lbl rd-num' });
+    const today = txt(`<tspan class="rd-num">${fmtV(last)}</tspan> <tspan class="rd-lbl-s">so far today</tspan>`, { x: PW - (line ? 2 : 4), y: Y(last) + (above || Y(last) > H - 26 ? (line ? -12 : -6) : 22), 'text-anchor': 'end', class: 'rd-lbl' });
+    // the peak is also on the axis and the lowest day has its dot, so their numbers give way to today's
+    const tb = today.getBoundingClientRect();
+    [peak, low].forEach(t => { const b = t && t.getBoundingClientRect(); if (b && b.right > tb.left - 2 && b.left < tb.right + 2 && b.bottom > tb.top + 1 && b.top < tb.bottom - 1) t.remove(); });
     // reference labels on the chart: try spots along each line, above and below it, keep the one furthest from the data
     const sy = x => {   // the series' y at pixel x
       if (mode === 'step') { const i = Math.min(n - 1, Math.max(0, Math.floor(x / slot))); return Y(vals[i]); }
@@ -829,10 +836,11 @@ svg.chart-svg .rd-lbl-s{font:400 12px "IBM Plex Sans",sans-serif;fill:var(--g-te
       let best = null;
       for (let x = 6; x <= PW - w - 6; x += 3) for (const above of [true, false]) {
         const top = above ? y - 16 : y + 4, bot = top + 13;
+        if (!above && bot > H) continue;   // that is where the dates are
         let gap = Infinity;
         for (let xx = x - 4; xx <= x + w + 4; xx += 2) { const yy = sy(xx); gap = Math.min(gap, yy < top ? top - yy : yy > bot ? yy - bot : -1); }
         if (taken.some(r => r.l < x + w && r.r > x && r.t < bot && r.b > top)) continue;
-        const score = Math.min(gap, 14) - x / PW;   // enough air first, then the leftmost spot
+        const score = Math.min(gap, 14) - x / PW - (refs.some(o => o[0] !== v && Y(o[0]) > top - 2 && Y(o[0]) < bot + 3) ? 12 : 0);   // enough air first, then the leftmost spot; not on the other reference line
         if (!best || score > best.score) best = { score, x, y: above ? y - 5 : y + 14, top, bot, w };
       }
       if (!best) best = { x: 6, y: y - 5, top: y - 16, bot: y - 3, w };
