@@ -4130,8 +4130,11 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   .rd-f-last{display:contents}
   .rd-chips .rd-chip{flex:none;max-width:260px}
   .rd-chips>.rd-f:first-child:nth-last-child(1){max-width:100%}
-  .rd-clear{position:sticky;right:-16px;margin-right:-16px;padding-right:16px;border-radius:0;background:var(--g-page);box-shadow:-10px 0 10px var(--g-page)}
-  .rd-clear:hover{background:var(--g-page)}
+  /* chips dissolve before they reach it, border and shadow too: the cover is as tall as the row. The fade takes up the gap, so at the end of the row the last chip is clear of it */
+  .rd-clear{position:sticky;right:-16px;margin:0 -16px 0 16px;padding:0 16px 0 0;border-radius:0}
+  .rd-clear:hover{background:none}
+  .rd-clear::before{content:"";position:absolute;z-index:-1;inset:-6px 0 -6px -24px;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--g-page) 0%,transparent),color-mix(in srgb,var(--g-page) 70%,transparent) 8px,var(--g-page) 16px)}
+  .rd-clear:focus-visible{outline-offset:-1px}
 }
 @media (max-width:700px){
   .rd-fm,.rd-fm.rd-fm--dims{width:min(320px,calc(100vw - 32px))}
