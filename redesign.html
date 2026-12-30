@@ -1205,6 +1205,7 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
     // redesign.html?utm=all fills Content and Term with made-up values, to see how five levels look
     const ALL = new URLSearchParams(location.search).get('utm') === 'all';
     if (ALL) base.forEach((r, i) => r.path.push(['header-button', 'footer-link', 'image-top', 'cta-read-more', 'header-button', 'footer-link'][i % 6], ['weekly', 'privacy-first analytics', 'weekly', 'web analytics without cookies', 'weekly', 'analytics'][i % 6]));
+    else base.forEach(r => r.path.push('—', '—'));
     const LEVELS = ['Source', 'Medium', 'Campaign', 'Content', 'Term'], WITH_DATA = ALL ? 5 : 3;
     const tabs = utm.querySelector('.tabs');
     tabs.classList.add('rd-utm-tabs');
@@ -1230,7 +1231,7 @@ document.querySelectorAll('.rd-seg').forEach(g => g.addEventListener('click', e 
     // the tabs are watched too: when the web font arrives they change width while the track does not
     const ro = new ResizeObserver(() => { pill.style.transition = 'none'; place(); pill.offsetWidth; pill.style.transition = ''; });
     [tabs, ...tabs.querySelectorAll('.tab')].forEach(n => ro.observe(n));
-    const NAMES = ['source', 'medium', 'campaign'];   // the levels one can filter by
+    const NAMES = ['source', 'medium', 'campaign', 'content', 'term'];   // the levels one can filter by
     let rowsNow = base;
     const pairs = (lv, path) => lv.map((l, i) => NAMES[l] && path[i] !== '—' ? NAMES[l] + '=' + encodeURIComponent(path[i]) : '').filter(Boolean).join('&amp;');
     const render = () => {
@@ -3895,6 +3896,17 @@ html.rd-keys .dropdown-btn.svelte-1tgpkal>svg:last-of-type{visibility:hidden}
 .rd-fm-item{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 8px;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);text-align:left;color:var(--g-text);cursor:pointer}
 .rd-fm-item:hover,.rd-fm-item:focus{background:var(--g-hover);outline:none}
 .rd-fm-item:focus-visible{outline:2px solid var(--g-focus);outline-offset:-2px}
+.rd-fm-item[aria-expanded]{position:relative}
+.rd-fm-item[aria-expanded]>.rd-icon:nth-of-type(2){margin-left:auto;color:var(--g-text-2);transition:transform .18s}
+.rd-fm-item[aria-expanded="true"]>.rd-icon:nth-of-type(2){transform:rotate(180deg)}
+.rd-fm-item[aria-expanded]>.rd-keycap--at{position:absolute;right:8px;top:50%;margin-top:-10px}
+html.rd-keys .rd-fm-item[aria-expanded]>.rd-icon:nth-of-type(2){visibility:hidden}
+/* the UTM tags unfold in place, under their own item; names line up with the names above */
+.rd-fm-sub{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .18s ease-out,visibility 0s .18s}
+.rd-fm-item[aria-expanded="true"]+.rd-fm-sub{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .18s ease-out}
+.rd-fm-sub>div{min-height:0;overflow:hidden}
+.rd-fm-sub .rd-fm-item{padding-left:34px}
+@media (prefers-reduced-motion:reduce){.rd-fm-sub,.rd-fm-item[aria-expanded="true"]+.rd-fm-sub,.rd-fm-item[aria-expanded]>.rd-icon:nth-of-type(2){transition:none}}
 .rd-fm-top{display:flex;align-items:center;justify-content:space-between;height:32px;margin-bottom:4px}
 .rd-fm-back{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 4px;border-radius:var(--rd-c-x);corner-shape:superellipse(1.5);color:var(--g-text);font-weight:500}
 .rd-fm-back:hover{background:var(--g-hover)}
@@ -3992,7 +4004,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
    Every change is a step in the browser history, so Back undoes it. In this prototype a filter narrows its own card only. */
 (() => {
   const svg = d => `<svg class="rd-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const I_BACK = svg('<path d="m15 18-6-6 6-6"/>'), I_OK = svg('<path d="M20 6 9 17l-5-5"/>'), I_FIND = svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>');
+  const I_BACK = svg('<path d="m15 18-6-6 6-6"/>'), I_DOWN = svg('<path d="m6 9 6 6 6-6"/>'), I_OK = svg('<path d="M20 6 9 17l-5-5"/>'), I_FIND = svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>');
   const X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const num = s => +String(s).replace(/[^\d.]/g, '') || 0, nf = new Intl.NumberFormat('en-US');
@@ -4016,8 +4028,11 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     referrer: { name: 'Referrer', icon: icon(5), unit: 'Views', get: fromRows(refs) },
     source: { name: 'UTM source', icon: icon(6), unit: 'Visits', get: () => utm._rdValues(0) },
     medium: { name: 'UTM medium', icon: icon(6), unit: 'Visits', get: () => utm._rdValues(1) },
-    campaign: { name: 'UTM campaign', icon: icon(6), unit: 'Visits', get: () => utm._rdValues(2) }
+    campaign: { name: 'UTM campaign', icon: icon(6), unit: 'Visits', get: () => utm._rdValues(2) },
+    content: { name: 'UTM content', icon: icon(6), unit: 'Visits', get: () => utm._rdValues(3) },   // no data in the snapshot; made up with ?utm=all
+    term: { name: 'UTM term', icon: icon(6), unit: 'Visits', get: () => utm._rdValues(4) }
   };
+  const UTM = ['source', 'medium', 'campaign', 'content', 'term'];   // one item in the menu that unfolds
   old.remove();
   // the most visited first in every list; equal ones by name
   // Systems, devices and browsers that differ only in letter case ("Android", "android") are one: counts add up, the
@@ -4028,7 +4043,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   const find = (k, v) => D[k].values.find(o => o.v === v) || { v, name: k === 'country' ? region(v) : v, n: 0 };
   const region = cc => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
 
-  const KEY = { page: 'P', country: 'C', device: 'D', os: 'O', browser: 'B', referrer: 'R', source: 'S', medium: 'M', campaign: 'A' };   // inside the menu only
+  const KEY = { page: 'P', country: 'C', device: 'D', os: 'O', browser: 'B', referrer: 'R', source: 'S', medium: 'M', campaign: 'A', content: 'N', term: 'T', utm: 'U' };   // inside the menu only
   const cap = k => `<kbd class="rd-keycap rd-keycap--at" aria-hidden="true">${k}</kbd>`;
 
   /* ---------- state and address ---------- */
@@ -4092,7 +4107,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   const phrase = k => `${D[k].name} is ${list(sel[k].map(v => find(k, v).name))}`;
   const noData = () => {
     const keys = Object.keys(sel), bad = keys.filter(k => sel[k].every(v => !find(k, v).n));
-    const off = bad.length > 0 || (['source', 'medium', 'campaign'].some(k => sel[k]) && !utm.querySelector('.bar-chart').children.length);
+    const off = bad.length > 0 || (UTM.some(k => sel[k]) && !utm.querySelector('.bar-chart').children.length);
     document.documentElement.classList.toggle('rd-nodata', off);
     tiles.forEach((t, i) => { t.data = !off ? full[i] : i < 3 ? '0' : '—'; });
     nd.innerHTML = '';
@@ -4139,7 +4154,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     narrow(pages, 'page'); narrow(refs, 'referrer'); narrow(dev, 'browser');
     loc._rdNarrow(sel); utm._rdNarrow(sel);
     isEmpty = noData();
-    [[pages, sel.page], [refs, sel.referrer], [loc, sel.country], [dev, sel.browser], [utm, sel.source || sel.medium || sel.campaign]].forEach(([c, on]) => { const z = c.querySelector('.rd-zoom-btn'); if (z) z.disabled = !!on; });
+    [[pages, sel.page], [refs, sel.referrer], [loc, sel.country], [dev, sel.browser], [utm, UTM.some(k => sel[k])]].forEach(([c, on]) => { const z = c.querySelector('.rd-zoom-btn'); if (z) z.disabled = !!on; });
     press(); document.dispatchEvent(new Event('rd-filter'));
   }
   new MutationObserver(press).observe(loc.querySelector('.bar-chart'), { childList: true });
@@ -4162,13 +4177,19 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
 
   /* ---------- menu ---------- */
   const pop = document.createElement('div'); pop.className = 'rd-fm'; pop.id = 'rd-fm'; pop.hidden = true;
-  pop.innerHTML = `<div class="rd-fm-dims" role="menu" aria-label="Filter by">${Object.entries(D).map(([k, d]) => `<button type="button" role="menuitem" tabindex="-1" class="rd-fm-item" data-k="${k}" aria-keyshortcuts="${KEY[k]}">${d.icon}<span>${d.name}</span>${cap(KEY[k])}</button>`).join('')}</div>
+  const item = (k, icon, name, more = '') => `<button type="button" role="menuitem" tabindex="-1" class="rd-fm-item" data-k="${k}" aria-keyshortcuts="${KEY[k]}"${more}>${icon}<span>${name}</span>${k === 'utm' ? I_DOWN : ''}${cap(KEY[k])}</button>`;
+  pop.innerHTML = `<div class="rd-fm-dims" role="menu" aria-label="Filter by">${Object.keys(D).filter(k => !UTM.includes(k)).map(k => item(k, D[k].icon, D[k].name)).join('')}${item('utm', D.source.icon, 'UTM', ' aria-expanded="false" aria-controls="rd-fm-utm"')}
+    <div class="rd-fm-sub" id="rd-fm-utm" role="group" aria-label="UTM"><div>${UTM.map(k => item(k, '', D[k].name.replace(/^UTM (.)/, (_, c) => c.toUpperCase()))).join('')}</div></div></div>
     <div class="rd-fm-vals" role="dialog"><div class="rd-fm-top"><button type="button" class="rd-fm-back">${I_BACK}<span></span></button><span class="rd-fm-unit" aria-hidden="true"></span></div>
     <label class="rd-fm-search">${I_FIND}<input type="search" role="combobox" aria-expanded="true" aria-controls="rd-fm-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"></label>
     <div class="rd-fm-list" id="rd-fm-list" role="listbox" aria-multiselectable="true"></div><p class="rd-fm-empty" role="status"></p></div>`;
   home.append(pop);
   const dims = pop.querySelector('.rd-fm-dims'), vals = pop.querySelector('.rd-fm-vals'), back = pop.querySelector('.rd-fm-back'), input = pop.querySelector('input'), box = pop.querySelector('.rd-fm-list'), empty = pop.querySelector('.rd-fm-empty');
-  const items = [...dims.children], touch = matchMedia('(hover: none)');
+  const all = [...dims.querySelectorAll('.rd-fm-item')], utmItem = all.find(b => b.dataset.k === 'utm');
+  const unfolded = () => utmItem.getAttribute('aria-expanded') === 'true', unfold = on => utmItem.setAttribute('aria-expanded', on);
+  const items = () => all.filter(b => unfolded() || !UTM.includes(b.dataset.k));   // the ones in sight
+  const go = k => { if (k === 'utm') { unfold(!unfolded()); utmItem.focus({ preventScroll: true }); } else showVals(k); };
+  const touch = matchMedia('(hover: none)');
   let dim = null, from = btn, act = 0, opts = [];
   btn.type = 'button'; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-controls', 'rd-fm'); btn.setAttribute('aria-expanded', 'false');
 
@@ -4178,8 +4199,9 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     pop.style.left = Math.max(16, Math.min(r.left, document.documentElement.clientWidth - 16 - w)) - h.left + 'px';
   };
   const showDims = k => {
+    unfold(UTM.some(x => x === k || sel[x]));   // folded, unless a UTM filter is on or the person comes back from one
     dim = null; dims.hidden = false; vals.hidden = true; pop.classList.add('rd-fm--dims'); place();
-    (items.find(b => b.dataset.k === k) || items[0]).focus({ preventScroll: true });
+    (all.find(b => b.dataset.k === k) || all[0]).focus({ preventScroll: true });
   };
   const showVals = k => {
     dim = k; const d = D[k];
@@ -4188,7 +4210,9 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     pop.querySelector('.rd-fm-unit').textContent = d.unit;
     input.value = ''; input.placeholder = 'Search'; input.setAttribute('aria-label', 'Search ' + d.name); box.setAttribute('aria-label', d.name);
     draw(); place(); box.scrollTop = 0;
-    if (touch.matches) back.focus({ preventScroll: true }); else input.focus({ preventScroll: true });   // on a phone the field would raise the keyboard
+    const none = !d.values.length && !opts.length; input.parentElement.hidden = none; pop.querySelector('.rd-fm-unit').hidden = none;
+    if (none) empty.textContent = 'No data for this period';
+    if (touch.matches || none) back.focus({ preventScroll: true }); else input.focus({ preventScroll: true });   // on a phone the field would raise the keyboard
   };
   const draw = () => {
     const d = D[dim], q = input.value.trim().toLowerCase();
@@ -4220,7 +4244,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   });
   rdKeys.set('X', () => { const k = Object.keys(sel).filter(x => sel[x].length); if (k.length) k.length === 1 ? remove(k[0]) : clear(); });
   btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && pop.hidden) { e.preventDefault(); open(null, btn); } });
-  dims.addEventListener('click', e => { const b = e.target.closest('.rd-fm-item'); if (b) showVals(b.dataset.k); });
+  dims.addEventListener('click', e => { const b = e.target.closest('.rd-fm-item'); if (b) go(b.dataset.k); });
   dims.addEventListener('pointermove', e => { const b = e.target.closest('.rd-fm-item'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });   // one highlight, shared by mouse and arrows
   back.addEventListener('click', () => showDims(dim));
   input.addEventListener('input', () => { draw(); box.scrollTop = 0; });
@@ -4232,19 +4256,21 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], stop = () => { e.preventDefault(); e.stopPropagation(); };
     if (e.key === 'Escape') { stop(); return close(true); }
     if (dim === null) {
-      const i = items.indexOf(document.activeElement), n = items.length;
+      const seen = items(), i = seen.indexOf(document.activeElement), n = seen.length, k0 = i < 0 ? '' : seen[i].dataset.k;
       if (e.key === 'Tab') { close(true); return; }   // Tab goes on from the button
       if (e.key === 'Enter' && e.repeat) return stop();
       const to = step ? (i + step + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
-      if (to >= 0) { stop(); items[to].focus(); }
-      else if (e.key === 'ArrowRight') { stop(); showVals(items[i].dataset.k); }
+      if (to >= 0) { stop(); seen[to].focus(); }
+      else if (e.key === 'ArrowRight') { stop(); if (k0 === 'utm') unfolded() ? seen[i + 1].focus() : unfold(true); else if (k0) showVals(k0); }
+      else if (e.key === 'ArrowLeft') { stop(); if (UTM.includes(k0)) utmItem.focus(); else if (k0 === 'utm') unfold(false); }
       else if (!e.ctrlKey && !e.metaKey && !e.altKey && rdKeys.keyOf(e)) {   // a letter, with Shift or without
-        const k = Object.keys(KEY).find(x => KEY[x] === rdKeys.keyOf(e)); e.stopPropagation(); stop(); if (k && !e.repeat) showVals(k);
+        const k = Object.keys(KEY).find(x => KEY[x] === rdKeys.keyOf(e)); e.stopPropagation(); stop(); if (k && !e.repeat) go(k);
       }
       return;
     }
     const bare = !input.value, n = opts.length;
     if (step && n) { stop(); if (document.activeElement !== input) input.focus({ preventScroll: true }); pop.classList.add('rd-fm--kb'); mark((act + step + n) % n, true); }
+    else if (document.activeElement === back && (e.key === 'ArrowLeft' || e.key === 'Backspace')) { stop(); showDims(dim); }
     else if (document.activeElement !== input) return;
     else if (e.key === 'Enter') { stop(); if (!e.repeat) pick(act); }
     else if (bare && (e.key === 'ArrowLeft' || e.key === 'Backspace') && !e.repeat) { stop(); showDims(dim); }
