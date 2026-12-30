@@ -3904,7 +3904,8 @@ html.rd-keys .rd-fm-item[aria-expanded]>.rd-icon:nth-of-type(2){visibility:hidde
 /* the UTM tags unfold in place, under their own item; names line up with the names above */
 .rd-fm-sub{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .18s ease-out,visibility 0s .18s}
 .rd-fm-item[aria-expanded="true"]+.rd-fm-sub{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .18s ease-out}
-.rd-fm-sub>div{min-height:0;overflow:hidden}
+.rd-fm-sub>div{min-height:0;overflow:hidden;margin:-4px -8px;padding:4px 8px;pointer-events:none}   /* room for the focus ring, which stands 4px outside its item */
+.rd-fm-sub .rd-fm-item{pointer-events:auto}
 .rd-fm-sub .rd-fm-item{padding-left:34px}
 @media (prefers-reduced-motion:reduce){.rd-fm-sub,.rd-fm-item[aria-expanded="true"]+.rd-fm-sub,.rd-fm-item[aria-expanded]>.rd-icon:nth-of-type(2){transition:none}}
 .rd-fm-top{display:flex;align-items:center;justify-content:space-between;height:32px;margin-bottom:4px}
