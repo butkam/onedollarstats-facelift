@@ -1,14 +1,86 @@
 <!doctype html>
-<html lang="en">
+<html lang="uk">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>One Dollar Stats — facelift</title>
-  <meta http-equiv="refresh" content="0; url=redesign.html">
-  <link rel="canonical" href="redesign.html">
-  <script>location.replace('redesign.html' + location.hash);</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Dollar Stats — прототипи й сторінки</title>
+<script>if (location.search || location.hash) location.replace('redesign.html' + location.search + location.hash);   // old links to a state of the prototype</script>
+<style>
+:root{
+  --bg:#fff; --text:#21272f; --text2:#5f656c; --muted:#8a9097; --rule:#e6e7e9; --axis:#c5c8cc;
+  --accent:#1f8fd6; --accent-soft:color-mix(in srgb,var(--accent) 22%,transparent);
+  --good:#067a43; --note:#5f656c; --hover:rgba(33,39,47,.045);
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111; --text:#ececec; --text2:#a4a9ae; --muted:#7c8187; --rule:#2a2b2d; --axis:#4a4c4f;
+    --accent:#47b7f8; --good:#4cc38a; --note:#a4a9ae; --hover:rgba(255,255,255,.05)}
+}
+:root{--link:#0b6cab}
+@media (prefers-color-scheme:dark){:root{--link:#5cc0fa}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 var(--sans)}
+.page{max-width:960px;margin:0 auto;padding:40px 32px 80px}
+a{color:var(--link)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+h1{margin:0 0 8px;font:600 24px/32px var(--sans);letter-spacing:-.01em}
+h2{margin:0 0 20px;font:600 16px/24px var(--sans)}
+h3{margin:0 0 4px;font:600 15px/22px var(--sans)}
+h3 a{text-decoration:none}
+h3 a:hover{text-decoration:underline}
+.lede{margin:0;color:var(--text2);max-width:62ch}
+section{padding:32px 0;border-bottom:1px solid var(--rule)}
+section:last-child{border-bottom:0}
+ul{margin:0;padding:0;list-style:none}
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:32px;align-items:start}
+@media (min-width:701px){.item:only-child{grid-column:1/-1;display:grid;grid-template-columns:subgrid;gap:32px}.item:only-child .shot{margin:0;align-self:start}}
+.item p{margin:0;color:var(--text2);max-width:52ch}
+.item .more{margin-top:6px}
+.item .date{margin-top:6px;font-size:12px}
+.shot{display:block;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.item:not(.big) .shot{margin-bottom:12px}
+.shot:hover{border-color:var(--axis)}
+.shot img{display:block;width:100%;height:auto}
+.links li{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0 24px;padding:7px 0}
+.links li+li{border-top:1px solid var(--rule)}
+.links span{color:var(--text2)}
+@media (max-width:700px){
+  .page{padding:24px 16px 64px}
+  .items,.big{grid-template-columns:minmax(0,1fr)}
+  .big{gap:12px}
+  .links li{grid-template-columns:minmax(0,1fr);padding:8px 0}
+}
+</style>
 </head>
 <body>
-  <p><a href="redesign.html">Open the One Dollar Stats facelift prototype</a> · <a href="dashboard.html">original dashboard</a></p>
+<main class="page">
+<h1>One Dollar Stats: прототипи й сторінки</h1>
+<p class="lede">Редизайн дашборду на прикладі проєкту news.poliakov.co. Почни з першого прототипу, решта показує, звідки він узявся і що в ньому змінилося.</p>
+
+<section><h2>Прототипи</h2><ul class="items">
+<li class="item big"><a class="shot" href="redesign.html" tabindex="-1" aria-hidden="true"><picture><source srcset="pages/redesign-dark.webp" media="(prefers-color-scheme:dark)"><img src="pages/redesign-light.webp" width="1280" height="800" alt=""></picture></a>
+    <div><h3><a href="redesign.html">Редизайн дашборду</a></h3><p>Головний прототип. Усі нові зміни спершу зʼявляються тут: фільтри, період, шорткати, телефон, картинка для поширення.</p><p class="more"><a href="redesign.html#calendar-changes">Що змінилося по днях</a></p><p class="date">Оновлено 30 грудня 2026</p></div></li>
+<li class="item"><a class="shot" href="tufte-ui.html" tabindex="-1" aria-hidden="true"><picture><source srcset="pages/tufte-ui-dark.webp" media="(prefers-color-scheme:dark)"><img src="pages/tufte-ui-light.webp" width="640" height="400" alt=""></picture></a>
+    <div><h3><a href="tufte-ui.html">Тафті в інтерфейсі редизайну</a></h3><p>Графіки й таблиці за принципами Едварда Тафті, але в шапці, панелях і картках редизайну.</p><p class="more"><a href="tufte-ui.html#tufte-notes">Нотатки Тафті</a></p><p class="date">Оновлено 30 листопада 2026</p></div></li>
+<li class="item"><a class="shot" href="tufte.html" tabindex="-1" aria-hidden="true"><picture><source srcset="pages/tufte-dark.webp" media="(prefers-color-scheme:dark)"><img src="pages/tufte-light.webp" width="640" height="400" alt=""></picture></a>
+    <div><h3><a href="tufte.html">Дашборд за Тафті</a></h3><p>Окремий прототип: одна колонка, мінімум оформлення, пояснення на полях.</p><p class="more"><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/tufte-changes.md">Що змінилося</a></p><p class="date">Оновлено 30 листопада 2026</p></div></li>
+</ul></section>
+<section><h2>Пояснення</h2><ul class="items">
+<li class="item"><a class="shot" href="filters.html" tabindex="-1" aria-hidden="true"><picture><source srcset="pages/filters-dark.webp" media="(prefers-color-scheme:dark)"><img src="pages/filters-light.webp" width="640" height="400" alt=""></picture></a>
+    <div><h3><a href="filters.html">Фільтри: що змінилося</a></h3><p>Одинадцять змін: як було на проді, як стало і приклади, які можна відкрити.</p><p class="date">Оновлено 30 грудня 2026</p></div></li>
+</ul></section>
+<section><h2>Оригінал для порівняння</h2><ul class="items">
+<li class="item"><a class="shot" href="dashboard.html" tabindex="-1" aria-hidden="true"><img src="pages/dashboard-light.webp" width="640" height="400" alt=""></a>
+    <div><h3><a href="dashboard.html">Дашборд, 14 днів</a></h3><p>Знімок дашборду до редизайну. Цифри в прототипах узято звідси.</p><p class="date">Оновлено 13 листопада 2026</p></div></li>
+<li class="item"><a class="shot" href="dashboard-30d.html" tabindex="-1" aria-hidden="true"><img src="pages/dashboard-30d-light.webp" width="640" height="400" alt=""></a>
+    <div><h3><a href="dashboard-30d.html">Дашборд, 30 днів</a></h3><p>Той самий дашборд за довший період. На ньому видно баг зі зниклою віссю X.</p><p class="more"><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/audit.md">Розбір бага в аудиті</a></p><p class="date">Оновлено 13 листопада 2026</p></div></li>
+</ul></section>
+<section><h2>Стани редизайну</h2><ul class="links"><li><a href="redesign.html?country=PL&amp;browser=Chrome">Два фільтри</a><span>Poland і Chrome</span></li><li><a href="redesign.html?browser=Chrome&amp;country=JP">Порожній результат</a><span>під фільтри нічого не підходить</span></li><li><a href="redesign.html?utm=all">Усі UTM-теги</a><span>з вигаданими Content і Term</span></li><li><a href="redesign.html?kpi=real">Справжнє порівняння</a><span>числа за 15–28 жовтня замість вигаданих</span></li><li><a href="redesign.html?kpi=none">Без попередніх даних</a><span>порівнювати немає з чим</span></li><li><a href="redesign.html?online=0">Нікого онлайн</a><span>вкладка Live, коли на сайті порожньо</span></li><li><a href="redesign.html#settings">Налаштування проєкту</a><span>окрема сторінка налаштувань</span></li></ul></section>
+<section><h2>Нотатки</h2><ul class="links"><li><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/changelog.md">Ченджлог</a><span>усі зміни редизайну по днях</span></li><li><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/audit.md">Аудит оригіналу</a><span>що було не так до редизайну</span></li><li><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/redesign-changes.md">Перша версія редизайну</a><span>чим вона відрізнялася від оригіналу</span></li><li><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/calendar-changes.md">Календар</a><span>зміни у виборі періоду</span></li><li><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/tufte-ui-changes.md">Тафті в інтерфейсі</a><span>чим відрізняється від редизайну</span></li><li><a href="https://github.com/butkam/onedollarstats-facelift/blob/main/README.md">README</a><span>файли й локальний запуск</span></li></ul></section>
+
+</main>
 </body>
 </html>
