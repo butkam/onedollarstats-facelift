@@ -3971,7 +3971,7 @@ html.rd-fm-on.rd-keys .rd-keycap--at:not(.rd-fm *){opacity:0}   /* while the men
 .rd-f{flex:0 1 auto;max-width:300px}
 button.rd-chip-text{align-items:center;height:32px;margin-left:-12px;padding:0 0 0 12px;cursor:pointer;font:inherit}
 button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offset:-2px;border-radius:var(--rd-c-x)}
-.rd-chip-is{flex:none}
+.rd-chip-is{flex:none;color:var(--g-text-2)}   /* only UTM tags say their kind: "email" alone could be any of the five */
 .rd-f b.rd-many{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rd-clear{flex:none;height:32px;padding:0 10px;border-radius:var(--rd-c);corner-shape:superellipse(1.5);color:var(--g-text-2);font:400 14px/20px "IBM Plex Sans",sans-serif;white-space:nowrap}
 .rd-clear:hover{background:var(--g-hover);color:var(--g-text)}
@@ -4137,7 +4137,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
       const inner = k === 'page' && vs.length === 1 ? `<b>${pre ? '<span class="rd-pre">…/</span>' : ''}<span class="rd-slug">${esc(slug)}</span></b>`
         : `<b class="rd-many">${esc(list(vs.map(v => k === 'page' ? (pathHtml(v)[0] ? '…/' : '') + pathHtml(v)[1] : label(k, v))))}</b>`;
       c.className = 'rd-chip rd-f'; c.dataset.dim = k; c.title = plain;
-      c.innerHTML = `<button type="button" class="rd-chip-text" aria-haspopup="dialog" aria-label="${esc(plain)}. Change"><span class="rd-chip-is">${d.chip || d.name} is</span>${inner}</button><button type="button" class="rd-chip-x" title="Remove filter" aria-label="Remove filter: ${esc(plain)}">${X}</button>`;
+      c.innerHTML = `<button type="button" class="rd-chip-text" aria-haspopup="dialog" aria-label="${esc(plain)}. Change">${UTM.includes(k) ? `<span class="rd-chip-is">${d.name.slice(4, 5).toUpperCase() + d.name.slice(5)}:</span>` : ''}${inner}</button><button type="button" class="rd-chip-x" title="Remove filter" aria-label="Remove filter: ${esc(plain)}">${X}</button>`;
       const [text, x] = c.querySelectorAll('button');
       text.addEventListener('click', () => pop.hidden || from !== text ? open(k, text) : close(true));
       x.addEventListener('click', () => remove(k));
