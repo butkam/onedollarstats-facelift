@@ -4190,7 +4190,7 @@ button.rd-chip-text:focus-visible{outline:2px solid var(--g-focus);outline-offse
   const CASELESS = ['device', 'os', 'browser'];
   const merge = a => Object.values([...a].sort((x, y) => y.n - x.n).reduce((m, o) => { const k = o.v.toLowerCase(); if (m[k]) m[k].n += o.n; else m[k] = { ...o }; return m; }, {}));
   for (const [k, d] of Object.entries(D)) d.values = (CASELESS.includes(k) ? merge(d.get()) : d.get()).map(o => ({ name: o.v, ...o })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
-  const find = (k, v) => D[k].values.find(o => o.v === v) || { v, name: k === 'country' ? region(v) : v, n: 0 };
+  const find = (k, v) => D[k].values.find(o => o.v === v) || { v, name: k === 'country' ? region(v) : v, flag: k === 'country' && /^[A-Z]{2}$/.test(v) && region(v) !== v ? String.fromCodePoint(...[...v].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '', n: 0 };   // no visits, so it is not in the table
   const region = cc => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc); } catch (e) { return cc; } };
 
   const KEY = { page: 'P', country: 'C', device: 'D', os: 'O', browser: 'B', referrer: 'R', source: 'S', medium: 'M', campaign: 'A', content: 'N', term: 'T', utm: 'U' };   // inside the menu only
