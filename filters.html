@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Dollar Stats — фільтри: що змінилося</title>
+<style>
+:root{
+  --bg:#fff; --text:#21272f; --text2:#5f656c; --muted:#8a9097; --rule:#e6e7e9; --axis:#c5c8cc;
+  --accent:#1f8fd6; --accent-soft:color-mix(in srgb,var(--accent) 22%,transparent);
+  --good:#067a43; --note:#5f656c; --hover:rgba(33,39,47,.045);
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111; --text:#ececec; --text2:#a4a9ae; --muted:#7c8187; --rule:#2a2b2d; --axis:#4a4c4f;
+    --accent:#47b7f8; --good:#4cc38a; --note:#a4a9ae; --hover:rgba(255,255,255,.05)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+.page{max-width:1160px;margin:0 auto;padding:24px 32px 80px}
+.mono{font-family:var(--mono)}
+a{color:var(--link)}
+:root{--link:#0b6cab}
+@media (prefers-color-scheme:dark){:root{--link:#5cc0fa}}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--rule);color:var(--text2)}
+.top a{color:var(--text2);text-decoration:none}
+.top a:hover{color:var(--text)}
+.top b{color:var(--text);font-weight:600}
+.toggle{font:500 13px/16px var(--sans);color:var(--text2);background:none;border:1px solid var(--rule);border-radius:6px;padding:6px 10px;cursor:pointer}
+.toggle:hover{color:var(--text);background:var(--hover)}
+.toggle[aria-pressed=true]{color:var(--text)}
+
+.sec{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:0 48px;padding:32px 0;border-bottom:1px solid var(--rule);scroll-margin-top:0}
+.sec:last-of-type{border-bottom:0}
+body.no-notes .sec{grid-template-columns:minmax(0,1fr)}
+body.no-notes .note{display:none}
+.note{font:400 13px/1.55 var(--sans);color:var(--note);border-left:1px solid var(--rule);padding-left:16px;align-self:start}
+.note p{margin:0 0 10px}
+.note p:last-child{margin:0}
+.note b{color:var(--text);font-weight:600}
+h1{margin:0 0 8px;font:600 24px/32px var(--sans);letter-spacing:-.01em}
+h2{margin:0 0 8px;font:600 16px/24px var(--sans)}
+.lede{margin:0;color:var(--text2);max-width:62ch}
+.toc{margin:20px 0 0;padding:0;list-style:none;columns:2;column-gap:40px}
+.toc li{break-inside:avoid;padding:3px 0}
+.toc a{text-decoration:none}
+.toc a:hover{text-decoration:underline}
+.wn{display:grid;grid-template-columns:max-content minmax(0,62ch);gap:4px 16px;margin:0 0 20px}
+.wn dt{color:var(--text2)}
+.wn dd{margin:0}
+.wn .was{color:var(--text2)}
+
+.shot{display:block;max-width:100%;height:auto;border:1px solid var(--rule);border-radius:12px}
+.go{margin:10px 0 0;font-size:13px}
+.scroll{overflow-x:auto;margin:0 0 20px}
+table{border-collapse:collapse;width:100%}
+th{white-space:nowrap;font:500 12px/16px var(--sans);color:var(--text2);text-align:right;padding:0 0 8px 16px;border-bottom:1px solid var(--rule)}
+td{padding:6px 0 6px 16px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.ops th:nth-child(-n+3){text-align:left}
+.n{text-align:right;font:400 14px/20px var(--mono)}
+.ops .t .mono{font-size:13px}
+.data tbody tr:hover td{background:var(--hover)}
+.ic{width:16px;height:16px;margin-right:8px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.keys td{vertical-align:top}
+.keys .t{white-space:normal;width:100%}
+.keys tr+tr td{border-top:1px solid var(--rule)}
+kbd{display:inline-block;min-width:20px;padding:1px 5px;text-align:center;font:500 12px/16px var(--mono);color:var(--text);border:1px solid var(--axis);border-bottom-width:2px;border-radius:5px}
+.urls{margin:0;padding:0;list-style:none}
+.urls li{display:flex;flex-wrap:wrap;gap:0 24px;padding:6px 0;justify-content:space-between}
+.urls li+li{border-top:1px solid var(--rule)}
+.urls a{font-size:13px;overflow-wrap:anywhere}
+.urls span{color:var(--text2)}
+
+@media (max-width:860px){
+  .page{padding:16px 16px 64px}
+  .sec{grid-template-columns:minmax(0,1fr)}
+  .note{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0;margin-top:16px}
+}
+@media (max-width:520px){
+  .wide{overflow-x:auto}
+  .wide .shot{max-width:none;width:640px}   /* readable at arm's length, scrolls sideways */
+  .sets :is(th,td):nth-child(n+5),.ops :is(th,td):nth-child(2){display:none}
+  .toc{columns:1}
+  .wn{grid-template-columns:minmax(0,1fr);gap:0}
+  .wn dt{font-size:12px}
+  .wn dd+dt{margin-top:8px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="top">
+  <div><a href="redesign.html">One Dollar Stats</a> / <b>Фільтри</b></div>
+  <button class="toggle" id="notes-toggle" aria-pressed="true">Пояснення</button>
+</header>
+
+<main>
+<section class="sec">
+  <div>
+    <h1>Фільтри: що змінилося</h1>
+    <p class="lede">Одинадцять змін у фільтрах дашборду з прикладами. Картинки зняті з прототипу, а посилання під ними відкривають той самий стан наживо.</p>
+    <ol class="toc"><li><a href="#whole">Фільтр діє на всю сторінку</a></li><li><a href="#values">Спершу популярні, поруч кількість</a></li><li><a href="#chips">На чипі лише значення</a></li><li><a href="#operators">Умова стала іконкою на чипі</a></li><li><a href="#utm">UTM розгортається в меню</a></li><li><a href="#address">Фільтри живуть в адресі</a></li><li><a href="#empty">Порожній результат пояснює себе</a></li><li><a href="#keyboard">Усе можна зробити з клавіатури</a></li><li><a href="#rows">Другий клік по рядку знімає фільтр</a></li><li><a href="#insights">Insights більше не мовчить</a></li><li><a href="#phone">На телефоні чипи в одному рядку</a></li></ol>
+  </div>
+  <aside class="note">
+    <p><b>«Було»</b> означає продакшн, перевірений 29 грудня 2026 на публічному демо. <b>«Стало»</b> означає прототип від 30 грудня.</p>
+    <p>На продакшні цих змін ще немає.</p>
+  </aside>
+</section>
+
+<section class="sec" id="whole">
+  <div>
+    <h2>Фільтр діє на всю сторінку</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Фільтр за сторінкою міняв верхні числа, а країни, браузери, системи й пристрої лишалися для всього сайту.</dd><dt>Стало</dt><dd>Плашки, графік, спарклайни й усі картки перераховуються разом.</dd></dl>
+    <div class="scroll"><table class="data sets"><thead><tr><th>Фільтр</th><th>Page views</th><th>Visits</th><th>Visitors</th><th>Duration</th><th>Bounce</th></tr></thead><tbody><tr data-q="" data-visits="567" data-views="1995" data-who="371" data-dur="3m 2s" data-b="24%"><td><a href="redesign.html">Без фільтрів</a></td><td class="n">1,995</td><td class="n">567</td><td class="n">371</td><td class="n">3m 2s</td><td class="n">24%</td></tr><tr data-q="?country=PL" data-visits="382" data-views="1369" data-who="234" data-dur="3m 4s" data-b="23%"><td><a href="redesign.html?country=PL">Poland</a></td><td class="n">1,369</td><td class="n">382</td><td class="n">234</td><td class="n">3m 4s</td><td class="n">23%</td></tr><tr data-q="?country=PL&browser=Chrome" data-visits="36" data-views="135" data-who="30" data-dur="3m 22s" data-b="19%"><td><a href="redesign.html?country=PL&amp;browser=Chrome">Poland + Chrome</a></td><td class="n">135</td><td class="n">36</td><td class="n">30</td><td class="n">3m 22s</td><td class="n">19%</td></tr><tr data-q="?country.not=PL" data-visits="185" data-views="626" data-who="137" data-dur="2m 58s" data-b="25%"><td><a href="redesign.html?country.not=PL">усі, крім Poland</a></td><td class="n">626</td><td class="n">185</td><td class="n">137</td><td class="n">2m 58s</td><td class="n">25%</td></tr></tbody></table></div>
+    <div class="wide" tabindex="0" role="group" aria-label="Дашборд із фільтром Poland: 1,369 переглядів, 382 візити, графік лише за візитами з Польщі"><picture><source srcset="filters/whole-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot " src="filters/whole-light.webp" width="996" height="565" loading="lazy" alt="Дашборд із фільтром Poland: 1,369 переглядів, 382 візити, графік лише за візитами з Польщі"></picture></div><p class="go"><a href="redesign.html?country=PL">Відкрити цей приклад</a></p>
+  </div>
+  <aside class="note">
+    <p><b>Суми сходяться.</b> Poland і «усі, крім Poland» разом дають рівно 567 візитів, скільки й без фільтрів.</p><p><b>Поєднання вигадані.</b> Знімок знає, скільки візитів із Польщі й скільки в Chrome, але не знає, скільки з Польщі в Chrome. Числа для Device і Operating system теж вигадані.</p>
+  </aside>
+</section>
+
+<section class="sec" id="values">
+  <div>
+    <h2>Спершу популярні, поруч кількість</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Країни йшли за абеткою від Afghanistan. Чисел не було в жодному списку.</dd><dt>Стало</dt><dd>У кожному списку першими стоять найчастіші значення, і біля кожного написано, скільки візитів лишиться.</dd></dl>
+    <picture><source srcset="filters/countries-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot menu" src="filters/countries-light.webp" width="332" height="454" loading="lazy" alt="Список країн у меню: Poland 382, Ukraine 124, United States 15 і далі за спаданням"></picture>
+  </div>
+  <aside class="note">
+    <p><b>Число видно до кліку.</b> Не треба вибирати навмання, щоб дізнатися, що там порожньо.</p><p><b>Числа враховують інші фільтри.</b> Якщо вже вибрано Ukraine, список браузерів рахує лише візити з України.</p><p><b>Без зайвого.</b> Країн, з яких ніхто не приходив, у списку немає. «Android» і «android» тепер одне значення.</p>
+  </aside>
+</section>
+
+<section class="sec" id="chips">
+  <div>
+    <h2>На чипі лише значення</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Кожне значення мало окремий чип: «Country is Poland», «Country is Ukraine». Два такі чипи мовчки означали «або».</dd><dt>Стало</dt><dd>Один вид фільтра займає один чип: «Poland or Ukraine». Коли чипів два або більше, поруч є «Clear all».</dd></dl>
+    <div class="wide" tabindex="0" role="group" aria-label="Чипи: Poland or Ukraine, Medium: email, не Chrome, і кнопка Clear all"><picture><source srcset="filters/chips-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot " src="filters/chips-light.webp" width="799" height="104" loading="lazy" alt="Чипи: Poland or Ukraine, Medium: email, не Chrome, і кнопка Clear all"></picture></div><p class="go"><a href="redesign.html?country=PL&amp;country=UA&amp;medium=email&amp;browser.not=Chrome">Відкрити цей приклад</a></p>
+  </div>
+  <aside class="note">
+    <p><b>Poland і так країна.</b> Слово «Country» на чипі нічого не додає, тому його прибрано. Повна фраза є в підказці, і її читає скрінрідер.</p><p><b>Виняток: UTM.</b> З «email» не зрозуміло, який це тег, тому мітка «Medium» лишилася.</p><p><b>Чип можна відкрити.</b> Клік по тексту показує список, де можна додати або зняти значення.</p>
+  </aside>
+</section>
+
+<section class="sec" id="operators">
+  <div>
+    <h2>Умова стала іконкою на чипі</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Умову міняли системним випадним списком усередині чипа.</dd><dt>Стало</dt><dd>Іконка на початку чипа показує умову, а клік відкриває маленьке меню.</dd></dl>
+    <div class="scroll"><table class="data ops"><thead><tr><th>Умова</th><th>Що лишає</th><th>Приклад</th><th>Visits</th></tr></thead><tbody><tr data-q="?country=PL" data-visits="382"><td><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>is</td><td class="t">саме це значення</td><td class="t"><a class="mono" href="redesign.html?country=PL">?country=PL</a></td><td class="n">382</td></tr><tr data-q="?country.not=PL" data-visits="185"><td><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/><path d="M16.5 4.5l-9 15"/></svg>is not</td><td class="t">усе, крім цього</td><td class="t"><a class="mono" href="redesign.html?country.not=PL">?country.not=PL</a></td><td class="n">185</td></tr><tr data-q="?page.contains=blog" data-visits="78"><td><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><rect x="9" y="10" width="6" height="4" rx=".5" fill="currentColor" stroke-width="1"/></svg>contains</td><td class="t">текст є будь-де</td><td class="t"><a class="mono" href="redesign.html?page.contains=blog">?page.contains=blog</a></td><td class="n">78</td></tr><tr data-q="?page.excludes=blog" data-visits="561"><td><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 6H5a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h.5M11.5 18H19a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-.5"/><path d="M16.5 3.5l-9 17"/></svg>excludes</td><td class="t">тексту немає ніде</td><td class="t"><a class="mono" href="redesign.html?page.excludes=blog">?page.excludes=blog</a></td><td class="n">561</td></tr><tr data-q="?page.starts=/docs" data-visits="48"><td><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><rect x="5" y="10" width="6" height="4" rx=".5" fill="currentColor" stroke-width="1"/></svg>starts with</td><td class="t">починається з тексту</td><td class="t"><a class="mono" href="redesign.html?page.starts=/docs">?page.starts=/docs</a></td><td class="n">48</td></tr></tbody></table></div>
+    <picture><source srcset="filters/operator-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot menu" src="filters/operator-light.webp" width="327" height="268" loading="lazy" alt="Меню умов на чипі Campaign: is, is not, contains, excludes, starts with"></picture><p class="go"><a href="redesign.html?campaign.contains=digest">Відкрити цей приклад</a></p>
+  </div>
+  <aside class="note">
+    <p><b>Іконки читаються як одна система.</b> Рамка означає все значення, зафарбована частина означає ваш текст у ньому, а риска навскіс означає протилежне.</p><p><b>«is» тихо-сіре,</b> бо так працює більшість фільтрів. Інші умови темніші, щоб їх не пропустити.</p><p><b>Для країни є лише is та is not.</b> Частина назви країни, пристрою чи браузера нічого не каже.</p>
+  </aside>
+</section>
+
+<section class="sec" id="utm">
+  <div>
+    <h2>UTM розгортається в меню</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Після «UTM tags» тег треба було вибирати ще раз, у системному випадному списку над пошуком. Першим стояв Campaign.</dd><dt>Стало</dt><dd>Пункт UTM розгортається на місці, і всі пʼять тегів видно одразу.</dd></dl>
+    <picture><source srcset="filters/utm-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot menu" src="filters/utm-light.webp" width="256" height="520" loading="lazy" alt="Меню Filters із розгорнутим UTM: Source, Medium, Campaign, Content, Term"></picture><p class="go"><a href="redesign.html?utm=all">Відкрити з даними для Content і Term</a></p>
+  </div>
+  <aside class="note">
+    <p><b>Порядок той самий,</b> що в картці UTM: Source, Medium, Campaign, Content, Term.</p><p><b>Якщо UTM-фільтр уже стоїть,</b> розділ відкривається розгорнутим.</p><p><b>Content і Term</b> у цьому прикладі вигадані: у знімку цих тегів немає.</p>
+  </aside>
+</section>
+
+<section class="sec" id="address">
+  <div>
+    <h2>Фільтри живуть в адресі</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Після оновлення сторінки фільтри зникали. Посиланням не можна було поділитися, а Back виводив зі сторінки.</dd><dt>Стало</dt><dd>Кожен вибір записується в адресу. Її можна надіслати, а Back скасовує останню зміну.</dd></dl>
+    <ul class="urls"><li><a class="mono" href="redesign.html?country=PL&amp;country=UA">?country=PL&amp;country=UA</a><span>Poland or Ukraine</span></li><li><a class="mono" href="redesign.html?country.not=PL">?country.not=PL</a><span>усі, крім Poland</span></li><li><a class="mono" href="redesign.html?page.contains=blog&amp;browser=Chrome">?page.contains=blog&amp;browser=Chrome</a><span>блог у Chrome</span></li></ul>
+  </div>
+  <aside class="note">
+    <p><b>Помилитися не страшно.</b> Випадкове «Clear all» повертає кнопка Back.</p><p><b>Період поки не в адресі.</b> Посилання відкриє ті самі фільтри, але за типовий період.</p>
+  </aside>
+</section>
+
+<section class="sec" id="empty">
+  <div>
+    <h2>Порожній результат пояснює себе</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Сторінка казала лише «No data», а в подіях «No events have occurred yet», ніби зламалося відстеження.</dd><dt>Стало</dt><dd>На місці графіка написано, який фільтр не дав візитів, і є кнопка, що знімає саме його.</dd></dl>
+    <div class="wide" tabindex="0" role="group" aria-label="Порожній результат: No visits match these filters, Country is Japan, кнопка Remove Country filter"><picture><source srcset="filters/empty-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot " src="filters/empty-light.webp" width="996" height="500" loading="lazy" alt="Порожній результат: No visits match these filters, Country is Japan, кнопка Remove Country filter"></picture></div><p class="go"><a href="redesign.html?browser=Chrome&amp;country=JP">Відкрити цей приклад</a></p>
+  </div>
+  <aside class="note">
+    <p><b>Один винуватець.</b> Візити в Chrome є, а з Японії немає. Тому сторінка пропонує зняти лише країну.</p><p><b>Нуль і «—» різні.</b> Візитів справді 0, а тривалість без візитів порахувати не можна.</p>
+  </aside>
+</section>
+
+<section class="sec" id="keyboard">
+  <div>
+    <h2>Усе можна зробити з клавіатури</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Стрілки й Enter у списку нічого не робили, а після вибору губився фокус.</dd><dt>Стало</dt><dd>Фільтр можна поставити, не торкаючись миші: <kbd>Shift</kbd> <kbd>F</kbd>, <kbd>C</kbd>, «pol», <kbd>Enter</kbd>.</dd></dl>
+    <table class="keys"><tbody><tr><td class="k"><kbd>Shift</kbd> <kbd>F</kbd></td><td class="t">відкрити меню Filters</td></tr><tr><td class="k"><kbd>Shift</kbd> <kbd>X</kbd></td><td class="t">зняти всі фільтри</td></tr><tr><td class="k"><kbd>P</kbd> <kbd>C</kbd> <kbd>D</kbd> <kbd>O</kbd> <kbd>B</kbd> <kbd>R</kbd></td><td class="t">у меню: Page, Country, Device, Operating system, Browser, Referrer</td></tr><tr><td class="k"><kbd>U</kbd></td><td class="t">розгорнути UTM</td></tr><tr><td class="k"><kbd>S</kbd> <kbd>M</kbd> <kbd>A</kbd> <kbd>N</kbd> <kbd>T</kbd></td><td class="t">Source, Medium, Campaign, Content, Term</td></tr><tr><td class="k"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></td><td class="t">ходити списком і вибрати</td></tr><tr><td class="k"><kbd>←</kbd></td><td class="t">повернутися на крок назад, коли пошук порожній</td></tr><tr><td class="k"><kbd>Esc</kbd></td><td class="t">закрити</td></tr></tbody></table>
+  </div>
+  <aside class="note">
+    <p><b>Підказки поруч.</b> Коли тримаєш Shift, клавіша зʼявляється на кожній кнопці, яку вона натискає. На кнопці Filters вона стає на місце шеврона.</p><p><b>14 днів переїхали з F на B,</b> бо F потрібніша для Filters.</p>
+  </aside>
+</section>
+
+<section class="sec" id="rows">
+  <div>
+    <h2>Другий клік по рядку знімає фільтр</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Клік по рядку ставив фільтр, а повторний клік нічого не робив.</dd><dt>Стало</dt><dd>Перший клік ставить фільтр, другий знімає. Працює в сторінках, країнах, джерелах, пристроях і UTM.</dd></dl>
+    <p class="go"><a href="redesign.html">Спробувати на таблицях</a></p>
+  </div>
+  <aside class="note">
+    <p><b>Два шляхи до одного.</b> Клік по рядку зручний, коли значення вже перед очима. Меню потрібне, коли його не видно або треба «is not».</p>
+  </aside>
+</section>
+
+<section class="sec" id="insights">
+  <div>
+    <h2>Insights більше не мовчить</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">На вкладці Insights чипи й кнопка Filters зникали без пояснення.</dd><dt>Стало</dt><dd>На їхньому місці написано, що фільтри тут не діють. На Overview вони повертаються, як і раніше.</dd></dl>
+    <div class="wide" tabindex="0" role="group" aria-label="Вкладка Insights з написом Filters don’t apply to Insights"><picture><source srcset="filters/insights-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot " src="filters/insights-light.webp" width="996" height="56" loading="lazy" alt="Вкладка Insights з написом Filters don’t apply to Insights"></picture></div>
+  </div>
+  <aside class="note">
+    <p>Якщо фільтрів не вибрано, напису немає: пояснювати нічого.</p>
+  </aside>
+</section>
+
+<section class="sec" id="phone">
+  <div>
+    <h2>На телефоні чипи в одному рядку</h2>
+    <dl class="wn"><dt>Було</dt><dd class="was">Кожен чип займав свій рядок. Три чипи опускали графік на 120px.</dd><dt>Стало</dt><dd>Чипи прокручуються вбік, а «Clear all» завжди видно справа.</dd></dl>
+    <picture><source srcset="filters/phone-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot phone" src="filters/phone-light.webp" width="375" height="560" loading="lazy" alt="Телефон: чипи в одному рядку з прокруткою, Clear all справа"></picture>
+  </div>
+  <aside class="note">
+    <p>Числа не зсуваються вниз, скільки б фільтрів не стояло.</p>
+  </aside>
+</section>
+
+</main>
+</div>
+<script>
+const t = document.getElementById('notes-toggle');
+t.addEventListener('click', () => t.setAttribute('aria-pressed', String(!document.body.classList.toggle('no-notes'))));
+</script>
+</body>
+</html>
